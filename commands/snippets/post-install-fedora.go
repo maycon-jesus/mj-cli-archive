@@ -16,9 +16,8 @@ var PackagesRpm = []string{
 	"gnome-shell-extension-gsconnect",
 	"gnome-tweaks",
 	"code",
-	"zsh",
+	"fish",
 	"make",
-	"zsh",
 }
 
 var PackagesRpmDownload = []string{
@@ -60,6 +59,15 @@ var sshConfigData []byte
 
 //go:embed 1password-config.txt
 var onePasswordConfigData []byte
+
+//go:embed fish-config.txt
+var fishConfigData []byte
+
+//go:embed eza-theme.txt
+var ezaThemeData []byte
+
+//go:embed fastfetch-config.txt
+var fastfetchConfigData []byte
 
 var PostInstallFedoraCommand = &cobra.Command{
 	Use: "post-install-fedora",
@@ -155,13 +163,6 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 		fmt.Sprintf("rm -rf %s/toolbox.tar.gz %s/%s", tmpDir, tmpDir, toolboxVersion),
 	})
 
-	execCommandsGroup("Instalando ZSH", []string{
-		fmt.Sprintf("wget https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh -O %s/install.sh", tmpDir),
-		fmt.Sprintf("chmod +x %s/install.sh", tmpDir),
-		fmt.Sprintf("%s/install.sh --unattended", tmpDir),
-		fmt.Sprintf("rm %s/install.sh", tmpDir),
-	})
-
 	printGroupName("CONFIGURANDO GIT")
 	gitConfigPath := fmt.Sprintf("%s/.gitconfig", homeDir)
 	err := os.RemoveAll(gitConfigPath)
@@ -180,11 +181,38 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 
 	printGroupName("CONFIGURANDO 1Password")
 	onePasswordConfigPath := fmt.Sprintf("%s/.config/1Password/ssh/agent.toml", homeDir)
-	err = os.RemoveAll(sshConfigPath)
+	err = os.RemoveAll(onePasswordConfigPath)
 	cobra.CheckErr(err)
 	err = os.MkdirAll(filepath.Dir(onePasswordConfigPath), 0744)
 	cobra.CheckErr(err)
 	err = os.WriteFile(onePasswordConfigPath, onePasswordConfigData, 0744)
+	cobra.CheckErr(err)
+
+	printGroupName("CONFIGURANDO Fish")
+	fishConfigPath := fmt.Sprintf("%s/.config/fish/config.fish", homeDir)
+	err = os.RemoveAll(fishConfigPath)
+	cobra.CheckErr(err)
+	err = os.MkdirAll(filepath.Dir(fishConfigPath), 0744)
+	cobra.CheckErr(err)
+	err = os.WriteFile(fishConfigPath, fishConfigData, 0744)
+	cobra.CheckErr(err)
+
+	printGroupName("CONFIGURANDO Tema eza")
+	ezaThemePath := fmt.Sprintf("%s/.config/eza/theme.yml", homeDir)
+	err = os.RemoveAll(ezaThemePath)
+	cobra.CheckErr(err)
+	err = os.MkdirAll(filepath.Dir(ezaThemePath), 0744)
+	cobra.CheckErr(err)
+	err = os.WriteFile(ezaThemePath, ezaThemeData, 0744)
+	cobra.CheckErr(err)
+
+	printGroupName("CONFIGURANDO Tema fastfetch")
+	fastfetchConfigPath := fmt.Sprintf("%s/.config/fastfetch/config.jsonc", homeDir)
+	err = os.RemoveAll(fastfetchConfigPath)
+	cobra.CheckErr(err)
+	err = os.MkdirAll(filepath.Dir(fastfetchConfigPath), 0744)
+	cobra.CheckErr(err)
+	err = os.WriteFile(fastfetchConfigPath, fastfetchConfigData, 0744)
 	cobra.CheckErr(err)
 
 	printGroupName("CONFIGURANDO GNOME")
@@ -222,7 +250,7 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 	err = terminal.RunCommandRealtime("dconf write /org/gnome/desktop/peripherals/touchpad/speed \"0.20171673819742497\"", terminalOptions)
 	cobra.CheckErr(err)
 
-	execCommandsGroup("Instalando tema ZSH: Starship", []string{
+	execCommandsGroup("Instalando tema fish: Starship", []string{
 		fmt.Sprintf("wget https://starship.rs/install.sh -O %s/install.sh", tmpDir),
 		fmt.Sprintf("chmod +x %s/install.sh", tmpDir),
 		fmt.Sprintf("%s/install.sh", tmpDir),
@@ -244,7 +272,7 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 	err = terminal.RunCommandRealtime("fc-cache", terminalOptions)
 	cobra.CheckErr(err)
 
-	execCommandsGroup("Setar ZSH como shell padrão", []string{
-		fmt.Sprintf("chsh -s /bin/zsh"),
+	execCommandsGroup("Setar fish como shell padrão", []string{
+		fmt.Sprintf("chsh -s /bin/fish"),
 	})
 }
