@@ -18,6 +18,7 @@ var PackagesRpm = []string{
 	"code",
 	"fish",
 	"make",
+	"fastfetch",
 }
 
 var PackagesRpmDownload = []string{
@@ -69,6 +70,9 @@ var ezaThemeData []byte
 
 //go:embed fastfetch-config.txt
 var fastfetchConfigData []byte
+
+//go:embed starship-config.txt
+var starshipConfigData []byte
 
 var PostInstallFedoraCommand = &cobra.Command{
 	Use: "post-install-fedora",
@@ -200,6 +204,13 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 		fmt.Sprintf("ln -s %s/%s/zoxide/zoxide %s/%s/zoxide", homeDir, AppImageDir, homeDir, BinsDir),
 	})
 
+	execCommandsGroup("Instalando tema fish: Starship", []string{
+		fmt.Sprintf("wget https://starship.rs/install.sh -O %s/install.sh", tmpDir),
+		fmt.Sprintf("chmod +x %s/install.sh", tmpDir),
+		fmt.Sprintf("%s/install.sh", tmpDir),
+		fmt.Sprintf("rm %s/install.sh", tmpDir),
+	})
+
 	printGroupName("CONFIGURANDO GIT")
 	gitConfigPath := fmt.Sprintf("%s/.gitconfig", homeDir)
 	err := os.RemoveAll(gitConfigPath)
@@ -252,6 +263,15 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 	err = os.WriteFile(fastfetchConfigPath, fastfetchConfigData, 0744)
 	cobra.CheckErr(err)
 
+	printGroupName("CONFIGURANDO Tema starship")
+	starshipConfigPath := fmt.Sprintf("%s/.config/starship.toml", homeDir)
+	err = os.RemoveAll(starshipConfigPath)
+	cobra.CheckErr(err)
+	err = os.MkdirAll(filepath.Dir(starshipConfigPath), 0744)
+	cobra.CheckErr(err)
+	err = os.WriteFile(starshipConfigPath, starshipConfigData, 0744)
+	cobra.CheckErr(err)
+
 	printGroupName("CONFIGURANDO GNOME")
 	printGroupCommand("Configurando Tema Escuro")
 	err = terminal.RunCommandRealtime("dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-dark'\"", terminalOptions)
@@ -286,14 +306,6 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 	printGroupCommand("Configurando velocidade do touchpad")
 	err = terminal.RunCommandRealtime("dconf write /org/gnome/desktop/peripherals/touchpad/speed \"0.20171673819742497\"", terminalOptions)
 	cobra.CheckErr(err)
-
-	execCommandsGroup("Instalando tema fish: Starship", []string{
-		fmt.Sprintf("wget https://starship.rs/install.sh -O %s/install.sh", tmpDir),
-		fmt.Sprintf("chmod +x %s/install.sh", tmpDir),
-		fmt.Sprintf("%s/install.sh", tmpDir),
-		fmt.Sprintf("rm %s/install.sh", tmpDir),
-		fmt.Sprintf("starship preset jetpack -o ~/.config/starship.toml"),
-	})
 
 	for _, font := range NerdFonts {
 		execCommandsGroup(fmt.Sprintf("Instalando NerdFont : %s", font), []string{
