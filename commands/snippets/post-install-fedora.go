@@ -17,6 +17,7 @@ var PackagesRpm = []string{
 	"gnome-tweaks",
 	"code",
 	"fish",
+	"fzf",
 	"make",
 }
 
