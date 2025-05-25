@@ -17,7 +17,6 @@ var PackagesRpm = []string{
 	"gnome-tweaks",
 	"code",
 	"fish",
-	"fzf",
 	"make",
 }
 
@@ -51,6 +50,7 @@ var NerdFonts = []string{
 }
 
 var AppImageDir = "Apps"
+var BinsDir = "bins"
 
 //go:embed gitconfig.txt
 var gitConfigData []byte
@@ -162,6 +162,42 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 		fmt.Sprintf("mkdir -p %s/%s", homeDir, AppImageDir),
 		fmt.Sprintf("mv %s/%s/jetbrains-toolbox %s/%s", tmpDir, toolboxVersion, homeDir, AppImageDir),
 		fmt.Sprintf("rm -rf %s/toolbox.tar.gz %s/%s", tmpDir, tmpDir, toolboxVersion),
+	})
+
+	execCommandsGroup("INSTALANDO eza", []string{
+		fmt.Sprintf("wget https://github.com/eza-community/eza/releases/download/v0.21.3/eza_x86_64-unknown-linux-musl.tar.gz -O %s/eza.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s/eza", homeDir, AppImageDir),
+		fmt.Sprintf("tar -xf eza.tar.gz -C %s/%s/eza", homeDir, AppImageDir),
+		fmt.Sprintf("rm -rf %s/eza.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s", homeDir, AppImageDir),
+		fmt.Sprintf("ln -s %s/%s/eza/eza %s/%s/eza", homeDir, AppImageDir, homeDir, BinsDir),
+	})
+
+	execCommandsGroup("INSTALANDO fzf", []string{
+		fmt.Sprintf("wget https://github.com/junegunn/fzf/releases/download/v0.62.0/fzf-0.62.0-linux_amd64.tar.gz -O %s/fzf.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s/fzf", homeDir, AppImageDir),
+		fmt.Sprintf("tar -xf fzf.tar.gz -C %s/%s/fzf", homeDir, AppImageDir),
+		fmt.Sprintf("rm -rf %s/fzf.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s", homeDir, AppImageDir),
+		fmt.Sprintf("ln -s %s/%s/fzf/fzf %s/%s/fzf", homeDir, AppImageDir, homeDir, BinsDir),
+	})
+
+	execCommandsGroup("INSTALANDO bat", []string{
+		fmt.Sprintf("wget https://github.com/sharkdp/bat/releases/download/v0.25.0/bat-v0.25.0-x86_64-unknown-linux-musl.tar.gz -O %s/bat.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s/bat", homeDir, AppImageDir),
+		fmt.Sprintf("tar -xf bat.tar.gz -C %s/%s/bat --strip-components 1", homeDir, AppImageDir),
+		fmt.Sprintf("rm -rf %s/bat.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s", homeDir, AppImageDir),
+		fmt.Sprintf("ln -s %s/%s/bat/bat %s/%s/bat", homeDir, AppImageDir, homeDir, BinsDir),
+	})
+
+	execCommandsGroup("INSTALANDO zoxide", []string{
+		fmt.Sprintf("wget https://github.com/ajeetdsouza/zoxide/releases/download/v0.9.7/zoxide-0.9.7-x86_64-unknown-linux-musl.tar.gz -O %s/zoxide.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s/zoxide", homeDir, AppImageDir),
+		fmt.Sprintf("tar -xf zoxide.tar.gz -C %s/%s/zoxide", homeDir, AppImageDir),
+		fmt.Sprintf("rm -rf %s/zoxide.tar.gz", tmpDir),
+		fmt.Sprintf("mkdir -p %s/%s", homeDir, AppImageDir),
+		fmt.Sprintf("ln -s %s/%s/zoxide/zoxide %s/%s/zoxide", homeDir, AppImageDir, homeDir, BinsDir),
 	})
 
 	printGroupName("CONFIGURANDO GIT")
