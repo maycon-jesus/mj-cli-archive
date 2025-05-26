@@ -309,7 +309,7 @@ func RunPostInstallFedoraCommand(cmd *cobra.Command, args []string) {
 
 	for _, font := range NerdFonts {
 		execCommandsGroup(fmt.Sprintf("Instalando NerdFont : %s", font), []string{
-			fmt.Sprintf("wget https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/%s.zip", font),
+			fmt.Sprintf("wget https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/%s.zip -O %s/%s.zip", font, tmpDir, font),
 			fmt.Sprintf("unzip \"%s/%s.zip\" -d %s/%s", tmpDir, font, tmpDir, font),
 			fmt.Sprintf("mkdir -p %s/.local/share/fonts", homeDir),
 			fmt.Sprintf("mv %s/%s/*.ttf %s/.local/share/fonts", tmpDir, font, homeDir),
