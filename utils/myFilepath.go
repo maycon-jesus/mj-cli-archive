@@ -2,7 +2,9 @@ package utils
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
+	"strings"
 )
 
 func NormalizePath(globalPath string, path string) (string, error) {
@@ -15,4 +17,12 @@ func NormalizePath(globalPath string, path string) (string, error) {
 	path = filepath.Clean(path)
 
 	return path, nil
+}
+
+func ReplaceHomePath(path string) (string, error) {
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return strings.Replace(path, "~", homeDir, 1), nil
 }

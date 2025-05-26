@@ -10,7 +10,6 @@ import (
 
 func main() {
 	utils.LoadViper()
-
 	//vault := obsidian.NewVault("/mnt/c/Users/conta/OneDrive/Documentos/notes")
 	//vault.LoadAllFiles()
 	//

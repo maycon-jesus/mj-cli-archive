@@ -1,0 +1,14 @@
+{
+  "dirs": {
+    "app": "~/Apps",
+    "bin": "~/bins"
+  },
+  "steps": [
+    {
+      "type": "dnf-update"
+    },
+    {
+      "type": "flatpak-update"
+    }
+  ]
+}

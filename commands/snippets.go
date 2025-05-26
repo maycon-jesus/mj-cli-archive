@@ -15,6 +15,7 @@ func GetSnippetsCommand() *cobra.Command {
 	SnippetsCommand.AddCommand(snippets.GetBulletJournalSnippetCommand())
 	SnippetsCommand.AddCommand(snippets.GetPortForwardAutoblocsApiSnippetCommand())
 	SnippetsCommand.AddCommand(snippets.GetPostInstallFedoraCommand())
+	SnippetsCommand.AddCommand(snippets.GetPostInstallFedora2Command())
 
 	return SnippetsCommand
 }
