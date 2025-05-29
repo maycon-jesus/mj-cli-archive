@@ -2,9 +2,11 @@ package post_install
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/maycon-jesus/mj-cli/utils"
 	"os"
+
+	"github.com/maycon-jesus/mj-cli/utils"
 )
 
 type InstallDirs struct {
@@ -13,9 +15,14 @@ type InstallDirs struct {
 	Bin string `json:"bin"`
 }
 
-type PostInstallConfig struct {
-	Dirs  InstallDirs         `json:"dirs"`
+type Group struct {
+	Name  string              `json:"name"`
 	Steps []map[string]string `json:"steps"`
+}
+
+type PostInstallConfig struct {
+	Dirs   InstallDirs `json:"dirs"`
+	Groups []Group     `json:"groups"`
 }
 
 func setPostInstallConfigDefaultValues(config *PostInstallConfig) {
@@ -49,18 +56,44 @@ func ReadPostInstallConfig(configData []byte) PostInstallConfig {
 	return postInstallConfig
 }
 
+func ValidatePostInstallConfig(config PostInstallConfig) []error {
+	errorArr := make([]error, 0)
+	for _, group := range config.Groups {
+		for _, step := range group.Steps {
+			stepType, ok := step["type"]
+			if !ok {
+				errorArr = append(errorArr, errors.New("Step type not found"))
+				continue
+			}
+			runner, ok := runnersMap[stepType]
+			if !ok {
+				errorArr = append(errorArr, errors.New("step type runner not found"))
+				continue
+			}
+			err := runner.validateConfig(step)
+			if err != nil {
+				errorArr = append(errorArr, err...)
+			}
+		}
+	}
+	return errorArr
+}
+
 func RunPostInstall(postInstallConfig PostInstallConfig) {
-	for _, step := range postInstallConfig.Steps {
-		stepType, ok := step["type"]
-		if !ok {
-			fmt.Println("step type not found")
-			return
+	for _, group := range postInstallConfig.Groups {
+		fmt.Println("====[" + group.Name + "]====")
+		for _, step := range group.Steps {
+			stepType, ok := step["type"]
+			if !ok {
+				fmt.Println("step type not found")
+				return
+			}
+			runner, ok := runnersMap[stepType]
+			if !ok {
+				fmt.Println("step type runner not found")
+				return
+			}
+			runner.run(postInstallConfig, step)
 		}
-		runner, ok := runnersMap[stepType]
-		if !ok {
-			fmt.Println("step type runner not found")
-			return
-		}
-		runner.run(postInstallConfig, step)
 	}
 }

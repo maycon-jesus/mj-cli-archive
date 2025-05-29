@@ -9,6 +9,26 @@
     },
     {
       "type": "flatpak-update"
+    },
+    {
+      "type": "write-file",
+      "label": "Configurando repositórios -> VsCode",
+      "sudo": "true",
+      "path": "",
+      "content": ""
+    }
+  ],
+  "groups": [
+    {
+      "name": "Atualizando sistema",
+      "steps": [
+        {
+          "type": "dnf-update"
+        },
+        {
+          "type": "flatpak-update"
+        }
+      ]
     }
   ]
 }
