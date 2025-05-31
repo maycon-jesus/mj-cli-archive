@@ -2,10 +2,11 @@ package main
 
 import (
 	"fmt"
+	"os"
+
 	"github.com/maycon-jesus/mj-cli/commands"
 	"github.com/maycon-jesus/mj-cli/utils"
 	"github.com/spf13/viper"
-	"os"
 )
 
 func main() {
