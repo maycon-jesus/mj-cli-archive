@@ -39,6 +39,8 @@ var runnerCustomCommand = stepRunner{
 
 		topts := createTerminalOptions()
 
+		config.Command = replaceTemplateVars(config.Command, globalConfig.Dirs)
+
 		execCommand(config.Command, topts)
 	},
 }
