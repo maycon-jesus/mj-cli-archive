@@ -8,17 +8,22 @@ type stepRunner struct {
 	validateConfig func(step Step) []error
 }
 
-// runnersMap maps step type identifiers to their corresponding runner functions.
-// It provides a registry of available post-installation step runners that can be
-// executed based on configuration. Supported step types include:
+// runnersMap maps step runner names to their corresponding execution functions.
+// Each key represents a supported step type that can be executed during post-installation,
+// and each value is a stepRunner function that handles the specific operation.
+//
+// Supported step types:
 //   - "dnf-update": Updates system packages using DNF package manager
 //   - "flatpak-update": Updates Flatpak applications
 //   - "dnf-install": Installs packages using DNF package manager
-//   - "write-file": Writes content to a specified file
+//   - "write-file": Creates or writes content to a file
+//   - "custom-command": Executes arbitrary shell commands
+//   - "flatpak-install": Installs Flatpak applications
 var runnersMap = map[string]stepRunner{
-	"dnf-update":     runnerDnfUpdate,
-	"flatpak-update": runnerFlatpakUpdate,
-	"dnf-install":    runnerDnfInstall,
-	"write-file":     runnerWriteFile,
-	"custom-command": runnerCustomCommand,
+	"dnf-update":      runnerDnfUpdate,
+	"flatpak-update":  runnerFlatpakUpdate,
+	"dnf-install":     runnerDnfInstall,
+	"write-file":      runnerWriteFile,
+	"custom-command":  runnerCustomCommand,
+	"flatpak-install": runnerFlatpakInstall,
 }
