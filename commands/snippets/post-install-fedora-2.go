@@ -22,7 +22,6 @@ func RunPostInstallFedora2Command(cmd *cobra.Command, args []string) {
 	for inputBytes.Scan() {
 		line := inputBytes.Text()
 		allLines += line + "\n"
-		fmt.Println("Line read", line)
 	}
 
 	config := post_install.ReadPostInstallConfig([]byte(allLines))

@@ -8,10 +8,11 @@
       "name": "Atualizando sistema",
       "steps": [
         {
-          "type": "write-file",
+          "type": "dnf-install",
           "config": {
-            "path": "/home/maycon-jesus/teste.json",
-            "content": "{}"
+            "packages": [
+              "git"
+            ]
           }
         }
       ]

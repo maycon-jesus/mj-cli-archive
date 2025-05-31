@@ -13,10 +13,10 @@
         {
           "type": "flatpak-update"
         },
-                {
+        {
           "type": "dnf-install",
           "config": {
-            "packages": [ ]
+            "packages": []
           }
         },
         {
@@ -25,6 +25,12 @@
             "path": "/home/maycon-jesus/teste.json",
             "content": "{}",
             "sudo": false
+          }
+        },
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "echo abc"
           }
         }
       ]

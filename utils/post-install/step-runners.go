@@ -20,4 +20,5 @@ var runnersMap = map[string]stepRunner{
 	"flatpak-update": runnerFlatpakUpdate,
 	"dnf-install":    runnerDnfInstall,
 	"write-file":     runnerWriteFile,
+	"custom-command": runnerCustomCommand,
 }
