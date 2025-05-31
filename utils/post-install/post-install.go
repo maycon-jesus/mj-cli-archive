@@ -5,14 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/maycon-jesus/mj-cli/utils"
 )
 
 type InstallDirs struct {
-	Tmp string
-	App string `json:"app"`
-	Bin string `json:"bin"`
+	Tmp  string
+	App  string `json:"app"`
+	Bin  string `json:"bin"`
+	Home string
 }
 
 type Step struct {
@@ -36,6 +38,12 @@ func setPostInstallConfigDefaultValues(config *PostInstallConfig) {
 		panic(err)
 	}
 	config.Dirs.Tmp = tmpDir
+
+	homePath, err := utils.ReplaceHomePath("~")
+	if err != nil {
+		panic(err)
+	}
+	config.Dirs.Home = homePath
 
 	appPath, err := utils.ReplaceHomePath(config.Dirs.App)
 	if err != nil {
@@ -94,4 +102,20 @@ func RunPostInstall(postInstallConfig PostInstallConfig) {
 			runner.run(postInstallConfig, step)
 		}
 	}
+}
+
+// replaceTemplateVars substitutes template variables in the command string.
+func replaceTemplateVars(command string, dirs InstallDirs) string {
+	replacements := map[string]string{
+		"{{TMP_DIR}}":  dirs.Tmp,
+		"{{APP_DIR}}":  dirs.App,
+		"{{BIN_DIR}}":  dirs.Bin,
+		"{{HOME_DIR}}": dirs.Home,
+	}
+
+	result := command
+	for placeholder, value := range replacements {
+		result = strings.ReplaceAll(result, placeholder, value)
+	}
+	return result
 }
