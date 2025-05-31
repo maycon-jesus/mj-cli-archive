@@ -3,7 +3,6 @@ package post_install
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 )
 
 type runnerDnfInstallData struct {
@@ -38,6 +37,13 @@ var runnerDnfInstall = stepRunner{
 		configRaw := step.Config
 		config := new(runnerDnfInstallData)
 		json.Unmarshal(configRaw, config)
-		fmt.Println("dnf install", config.Packages == nil)
+
+		cmd := "sudo dnf install -y"
+		for _, pkg := range config.Packages {
+			cmd += " " + pkg
+		}
+		topts := createTerminalOptions()
+
+		execCommand(cmd, topts)
 	},
 }
