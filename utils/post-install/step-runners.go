@@ -20,10 +20,11 @@ type stepRunner struct {
 //   - "custom-command": Executes arbitrary shell commands
 //   - "flatpak-install": Installs Flatpak applications
 var runnersMap = map[string]stepRunner{
-	"dnf-update":      runnerDnfUpdate,
-	"flatpak-update":  runnerFlatpakUpdate,
-	"dnf-install":     runnerDnfInstall,
-	"write-file":      runnerWriteFile,
-	"custom-command":  runnerCustomCommand,
-	"flatpak-install": runnerFlatpakInstall,
+	"dnf-update":                runnerDnfUpdate,
+	"flatpak-update":            runnerFlatpakUpdate,
+	"dnf-install":               runnerDnfInstall,
+	"write-file":                runnerWriteFile,
+	"custom-command":            runnerCustomCommand,
+	"flatpak-install":           runnerFlatpakInstall,
+	"dnf-install-external-rpms": runnerDnfInstallExternalRpms,
 }
