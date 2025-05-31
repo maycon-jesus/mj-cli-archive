@@ -1,0 +1,33 @@
+{
+  "dirs": {
+    "app": "~/Apps",
+    "bin": "~/bins"
+  },
+  "groups": [
+    {
+      "name": "Atualizando sistema",
+      "steps": [
+        {
+          "type": "dnf-update"
+        },
+        {
+          "type": "flatpak-update"
+        },
+                {
+          "type": "dnf-install",
+          "config": {
+            "packages": [ ]
+          }
+        },
+        {
+          "type": "write-file",
+          "config": {
+            "path": "/home/maycon-jesus/teste.json",
+            "content": "{}",
+            "sudo": false
+          }
+        }
+      ]
+    }
+  ]
+}

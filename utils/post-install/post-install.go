@@ -15,9 +15,14 @@ type InstallDirs struct {
 	Bin string `json:"bin"`
 }
 
+type Step struct {
+	Type   string          `json:"type"`
+	Config json.RawMessage `json:"config,omitempty"`
+}
+
 type Group struct {
-	Name  string              `json:"name"`
-	Steps []map[string]string `json:"steps"`
+	Name  string `json:"name"`
+	Steps []Step `json:"steps"`
 }
 
 type PostInstallConfig struct {
@@ -52,7 +57,6 @@ func ReadPostInstallConfig(configData []byte) PostInstallConfig {
 		panic(err)
 	}
 	setPostInstallConfigDefaultValues(&postInstallConfig)
-	fmt.Println(postInstallConfig)
 	return postInstallConfig
 }
 
@@ -60,22 +64,21 @@ func ValidatePostInstallConfig(config PostInstallConfig) []error {
 	errorArr := make([]error, 0)
 	for _, group := range config.Groups {
 		for _, step := range group.Steps {
-			stepType, ok := step["type"]
-			if !ok {
-				errorArr = append(errorArr, errors.New("Step type not found"))
-				continue
-			}
-			runner, ok := runnersMap[stepType]
+			runner, ok := runnersMap[step.Type]
 			if !ok {
 				errorArr = append(errorArr, errors.New("step type runner not found"))
 				continue
 			}
-			err := runner.validateConfig(step)
-			if err != nil {
-				errorArr = append(errorArr, err...)
+			if runner.validateConfig != nil {
+				err := runner.validateConfig(step)
+				if err != nil {
+					errorArr = append(errorArr, err...)
+				}
 			}
 		}
+
 	}
+
 	return errorArr
 }
 
@@ -83,12 +86,7 @@ func RunPostInstall(postInstallConfig PostInstallConfig) {
 	for _, group := range postInstallConfig.Groups {
 		fmt.Println("====[" + group.Name + "]====")
 		for _, step := range group.Steps {
-			stepType, ok := step["type"]
-			if !ok {
-				fmt.Println("step type not found")
-				return
-			}
-			runner, ok := runnersMap[stepType]
+			runner, ok := runnersMap[step.Type]
 			if !ok {
 				fmt.Println("step type runner not found")
 				return

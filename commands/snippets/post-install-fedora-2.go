@@ -3,10 +3,12 @@ package snippets
 import (
 	"bufio"
 	_ "embed"
+	"errors"
 	"fmt"
+	"os"
+
 	post_install "github.com/maycon-jesus/mj-cli/utils/post-install"
 	"github.com/spf13/cobra"
-	"os"
 )
 
 var PostInstallFedora2Command = &cobra.Command{
@@ -24,6 +26,13 @@ func RunPostInstallFedora2Command(cmd *cobra.Command, args []string) {
 	}
 
 	config := post_install.ReadPostInstallConfig([]byte(allLines))
+	errs := post_install.ValidatePostInstallConfig(config)
+	if len(errs) > 0 {
+		for _, err := range errs {
+			fmt.Println(err)
+		}
+		panic(errors.New("ERRO"))
+	}
 	post_install.RunPostInstall(config)
 }
 

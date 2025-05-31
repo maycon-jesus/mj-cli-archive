@@ -1,66 +1,23 @@
 package post_install
 
-import (
-	"errors"
-	"fmt"
-	"io"
-	"os"
-)
-
+// It contains functions for running a step and validating its configuration.
+// The run function executes the step with the given configuration and step details.
+// The validateConfig function checks if the step configuration is valid and returns any errors found.
 type stepRunner struct {
-	run            func(config PostInstallConfig, stepConfig map[string]string)
-	validateConfig func(stepConfig map[string]string) []error
+	run            func(globalConfig PostInstallConfig, step Step)
+	validateConfig func(step Step) []error
 }
 
-var runnerDnfUpdate = stepRunner{
-	run: func(config PostInstallConfig, stepConfig map[string]string) {
-		execCommand("sudo dnf update -y")
-	},
-}
-
-var runnerFlatpakUpdate = stepRunner{
-	run: func(config PostInstallConfig, stepConfig map[string]string) {
-		execCommand("flatpak update -y")
-	},
-}
-
-var runnerWriteFile = stepRunner{
-	validateConfig: func(stepConfig map[string]string) []error {
-		errArr := make([]error, 0)
-		_, ok := stepConfig["path"]
-		if !ok {
-			errArr = append(errArr, errors.New("key path not found"))
-		}
-		_, ok = stepConfig["content"]
-		if !ok {
-			errArr = append(errArr, errors.New("key content not found"))
-		}
-		return errArr
-	},
-	run: func(config PostInstallConfig, stepConfig map[string]string) {
-		content, _ := stepConfig["content"]
-		path, _ := stepConfig["path"]
-		sudo, _ := stepConfig["sudo"]
-		// Atualizando o sistema
-		reader, writer := io.Pipe()
-		go func() {
-			defer writer.Close()
-			writer.Write([]byte(content))
-		}()
-		terminalOptions.Stdin = reader
-
-		cmd := fmt.Sprintf("tee %s", path)
-
-		if sudo == "true" {
-			cmd = "sudo " + cmd
-		}
-
-		execCommand(cmd)
-		terminalOptions.Stdin = os.Stdin
-	},
-}
-
+// runnersMap maps step type identifiers to their corresponding runner functions.
+// It provides a registry of available post-installation step runners that can be
+// executed based on configuration. Supported step types include:
+//   - "dnf-update": Updates system packages using DNF package manager
+//   - "flatpak-update": Updates Flatpak applications
+//   - "dnf-install": Installs packages using DNF package manager
+//   - "write-file": Writes content to a specified file
 var runnersMap = map[string]stepRunner{
 	"dnf-update":     runnerDnfUpdate,
 	"flatpak-update": runnerFlatpakUpdate,
+	"dnf-install":    runnerDnfInstall,
+	"write-file":     runnerWriteFile,
 }
