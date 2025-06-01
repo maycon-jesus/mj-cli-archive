@@ -33,7 +33,7 @@ var runnerDnfInstallExternalRpms = stepRunner{
 
 		return errArr
 	},
-	run: func(globalConfig PostInstallConfig, step Step) {
+	run: func(globalConfig PostInstallConfig, step Step, vars map[string]string) {
 		configRaw := step.Config
 		config := new(runnerDnfInstallExternalRpmsConfig)
 		json.Unmarshal(configRaw, config)

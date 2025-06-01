@@ -32,7 +32,14 @@ func RunPostInstallFedora2Command(cmd *cobra.Command, args []string) {
 		}
 		panic(errors.New("ERRO"))
 	}
-	post_install.RunPostInstall(config)
+	errors := post_install.RunPostInstall(config)
+	for _, err := range errors {
+		fmt.Println(err)
+	}
+	if len(errors) > 0 {
+		panic(errors[0])
+	}
+	fmt.Println("Post-installation completed successfully.")
 }
 
 func GetPostInstallFedora2Command() *cobra.Command {

@@ -4,7 +4,7 @@ package post_install
 // The run function executes the step with the given configuration and step details.
 // The validateConfig function checks if the step configuration is valid and returns any errors found.
 type stepRunner struct {
-	run            func(globalConfig PostInstallConfig, step Step)
+	run            func(globalConfig PostInstallConfig, step Step, vars map[string]string)
 	validateConfig func(step Step) []error
 }
 

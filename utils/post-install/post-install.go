@@ -23,8 +23,9 @@ type Step struct {
 }
 
 type Group struct {
-	Name  string `json:"name"`
-	Steps []Step `json:"steps"`
+	Name          string              `json:"name"`
+	Steps         []Step              `json:"steps"`
+	LoopVariables []map[string]string `json:"loopVariables,omitempty"`
 }
 
 type PostInstallConfig struct {
@@ -90,18 +91,73 @@ func ValidatePostInstallConfig(config PostInstallConfig) []error {
 	return errorArr
 }
 
-func RunPostInstall(postInstallConfig PostInstallConfig) {
-	for _, group := range postInstallConfig.Groups {
-		fmt.Println("====[" + group.Name + "]====")
-		for _, step := range group.Steps {
-			runner, ok := runnersMap[step.Type]
-			if !ok {
-				fmt.Println("step type runner not found")
-				return
-			}
-			runner.run(postInstallConfig, step)
+// RunPostInstall executes all configured post-install groups and steps.
+// Returns an error slice containing any failures that occurred during execution.
+func RunPostInstall(postInstallConfig PostInstallConfig) []error {
+	var errors []error
+
+	for groupIndex, group := range postInstallConfig.Groups {
+		groupErrors := runGroup(group, postInstallConfig, groupIndex)
+		if len(groupErrors) > 0 {
+			errors = append(errors, groupErrors...)
+			return errors
 		}
 	}
+
+	return errors
+}
+
+// runGroup executes a single group, handling loop variables if present.
+func runGroup(group Group, config PostInstallConfig, groupIndex int) []error {
+	var errors []error
+
+	if len(group.LoopVariables) == 0 {
+		// Executa uma vez sem variáveis de loop
+		printGroupName(group.Name)
+		stepErrors := runSteps(group.Steps, config, nil)
+		errors = append(errors, stepErrors...)
+	} else {
+		// Executa para cada conjunto de variáveis de loop
+		for loopIndex, loopVars := range group.LoopVariables {
+			groupNameWithLoop := fmt.Sprintf("%s (Loop %d/%d)", group.Name, loopIndex+1, len(group.LoopVariables))
+			printGroupName(groupNameWithLoop)
+
+			stepErrors := runSteps(group.Steps, config, loopVars)
+			errors = append(errors, stepErrors...)
+		}
+	}
+
+	return errors
+}
+
+// runSteps executes all steps in a group with optional loop variables.
+func runSteps(steps []Step, config PostInstallConfig, loopVars map[string]string) []error {
+	var errors []error
+
+	for stepIndex, step := range steps {
+		stepError := runStep(step, config, loopVars, stepIndex)
+		if stepError != nil {
+			errors = append(errors, stepError)
+			// Continue executando outros steps mesmo se um falhar
+		}
+	}
+
+	return errors
+}
+
+// runStep executes a single step with error handling.
+func runStep(step Step, config PostInstallConfig, loopVars map[string]string, stepIndex int) error {
+	runner, ok := runnersMap[step.Type]
+	if !ok {
+		err := fmt.Errorf("step %d: runner type '%s' not found", stepIndex+1, step.Type)
+		fmt.Printf("ERROR: %v\n", err)
+		return err
+	}
+
+	// Execute o runner (assumindo que runners podem retornar erros no futuro)
+	runner.run(config, step, loopVars)
+
+	return nil
 }
 
 // replaceTemplateVars substitutes template variables in the command string.
@@ -113,6 +169,14 @@ func replaceTemplateVars(command string, dirs InstallDirs) string {
 		"{{HOME_DIR}}": dirs.Home,
 	}
 
+	result := command
+	for placeholder, value := range replacements {
+		result = strings.ReplaceAll(result, placeholder, value)
+	}
+	return result
+}
+
+func replaceTemplateLoopVars(command string, replacements map[string]string) string {
 	result := command
 	for placeholder, value := range replacements {
 		result = strings.ReplaceAll(result, placeholder, value)

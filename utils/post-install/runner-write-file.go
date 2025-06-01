@@ -39,7 +39,7 @@ var runnerWriteFile = stepRunner{
 
 		return errArr
 	},
-	run: func(globalConfig PostInstallConfig, stepConfig Step) {
+	run: func(globalConfig PostInstallConfig, stepConfig Step, vars map[string]string) {
 		config := new(runnerWriteFileData)
 		configRaw := stepConfig.Config
 		json.Unmarshal(configRaw, config)

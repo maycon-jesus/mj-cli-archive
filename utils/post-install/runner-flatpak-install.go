@@ -46,7 +46,7 @@ var runnerFlatpakInstall = stepRunner{
 	},
 
 	// run executes `flatpak install -y` for each entry in the packages list.
-	run: func(globalCfg PostInstallConfig, step Step) {
+	run: func(globalCfg PostInstallConfig, step Step, vars map[string]string) {
 		cfg := new(runnerFlatpakInstallData)
 		_ = json.Unmarshal(step.Config, cfg) // already validated above
 

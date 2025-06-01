@@ -33,7 +33,7 @@ var runnerDnfInstall = stepRunner{
 		return errArr
 
 	},
-	run: func(configGlobal PostInstallConfig, step Step) {
+	run: func(configGlobal PostInstallConfig, step Step, vars map[string]string) {
 		configRaw := step.Config
 		config := new(runnerDnfInstallData)
 		json.Unmarshal(configRaw, config)

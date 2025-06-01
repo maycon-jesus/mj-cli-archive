@@ -32,7 +32,7 @@ var runnerCustomCommand = stepRunner{
 
 		return errArr
 	},
-	run: func(globalConfig PostInstallConfig, step Step) {
+	run: func(globalConfig PostInstallConfig, step Step, vars map[string]string) {
 		configRaw := step.Config
 		config := new(runnerCustomCommandConfig)
 		json.Unmarshal(configRaw, config)
@@ -40,6 +40,7 @@ var runnerCustomCommand = stepRunner{
 		topts := createTerminalOptions()
 
 		config.Command = replaceTemplateVars(config.Command, globalConfig.Dirs)
+		config.Command = replaceTemplateLoopVars(config.Command, vars)
 
 		execCommand(config.Command, topts)
 	},
