@@ -132,7 +132,7 @@
       ]
     },
     {
-      "name": "Instalando toolbox",
+      "name": "Instalando Jetbrains Toolbox",
       "loopVariables": [
         {
           "version": "jetbrains-toolbox-2.6.2.41321"
@@ -161,6 +161,73 @@
           "type": "custom-command",
           "config": {
             "command": "mv {{TMP_DIR}}/{{version}}/jetbrains-toolbox {{APP_DIR}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Instalando binarios de repositórios do github",
+      "loopVariables": [
+        {
+          "name": "eza",
+          "url": "https://github.com/eza-community/eza/releases/download/v0.21.3/eza_x86_64-unknown-linux-musl.tar.gz",
+          "sourceBinPath": "eza",
+          "tarStripComponents": "0"
+        },
+        {
+          "name": "fzf",
+          "url": "https://github.com/junegunn/fzf/releases/download/v0.62.0/fzf-0.62.0-linux_amd64.tar.gz",
+          "sourceBinPath": "fzf",
+          "tarStripComponents": "0"
+        },
+        {
+          "name": "bat",
+          "url": "https://github.com/sharkdp/bat/releases/download/v0.25.0/bat-v0.25.0-x86_64-unknown-linux-musl.tar.gz",
+          "sourceBinPath": "bat",
+          "tarStripComponents": "1"
+        },
+        {
+          "name": "zoxide",
+          "url": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.9.7/zoxide-0.9.7-x86_64-unknown-linux-musl.tar.gz",
+          "sourceBinPath": "zoxide",
+          "tarStripComponents": "0"
+        }
+      ],
+      "steps": [
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "wget {{url}} -O {{TMP_DIR}}/{{name}}.tar.gz"
+          }
+        },
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "mkdir -p {{APP_DIR}}/{{name}}"
+          }
+        },
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "tar -xf {{TMP_DIR}}/{{name}}.tar.gz -C {{APP_DIR}}/{{name}} --strip-components {{tarStripComponents}}"
+          }
+        },
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "mkdir -p {{BIN_DIR}}"
+          }
+        },
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "ln -s {{APP_DIR}}/{{name}}/{{sourceBinPath}} {{BIN_DIR}}/{{name}}"
+          }
+        },
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "rm -rf {{TMP_DIR}}/{{name}}.tar.gz"
           }
         }
       ]
