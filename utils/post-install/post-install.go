@@ -179,7 +179,8 @@ func replaceTemplateVars(command string, dirs InstallDirs) string {
 func replaceTemplateLoopVars(command string, replacements map[string]string) string {
 	result := command
 	for placeholder, value := range replacements {
-		result = strings.ReplaceAll(result, placeholder, value)
+		str := fmt.Sprintf("{{%s}}", placeholder)
+		result = strings.ReplaceAll(result, str, value)
 	}
 	return result
 }
