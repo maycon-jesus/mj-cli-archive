@@ -6,6 +6,11 @@
   "groups": [
     {
       "name": "Atualizando sistema",
+      "loopVariables": [
+        {
+          "example": "ABC"
+        }
+      ],
       "steps": [
         {
           "type": "dnf-update"
