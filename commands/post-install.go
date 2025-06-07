@@ -1,8 +1,7 @@
-package snippets
+package commands
 
 import (
 	"bufio"
-	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -11,12 +10,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var PostInstallFedora2Command = &cobra.Command{
-	Use: "post-install-fedora2",
-	Run: RunPostInstallFedora2Command,
+var PostInstallCommand = &cobra.Command{
+	Use: "post-install",
+	Run: RunPostInstallCommand,
 }
 
-func RunPostInstallFedora2Command(cmd *cobra.Command, args []string) {
+func RunPostInstallCommand(cmd *cobra.Command, args []string) {
 	inputBytes := bufio.NewScanner(os.Stdin)
 	allLines := ""
 	for inputBytes.Scan() {
@@ -42,6 +41,6 @@ func RunPostInstallFedora2Command(cmd *cobra.Command, args []string) {
 	fmt.Println("Post-installation completed successfully.")
 }
 
-func GetPostInstallFedora2Command() *cobra.Command {
-	return PostInstallFedora2Command
+func GetPostInstallCommand() *cobra.Command {
+	return PostInstallCommand
 }
