@@ -1,0 +1,59 @@
+# ===========================================
+# MJ-CLI Configuration File
+# ===========================================
+# This file contains default configuration settings for the mj-cli tool.
+# 
+# CONFIGURATION FILE LOCATIONS:
+# - Global settings: ~/.mj-cli.toml (applies to all projects)
+# - Project settings: ./mj-cli.toml (overrides global settings for current project)
+# - Workspace settings: ./.mj/config.toml (project-specific workspace configuration)
+#
+# CONFIGURATION PRIORITY (highest to lowest):
+# 1. Command line flags
+# 2. Environment variables (with MJ_ prefix)
+# 3. Project/workspace configuration files
+# 4. Global configuration file
+# 5. Default values
+#
+# ENVIRONMENT VARIABLE OVERRIDES:
+# All configuration values can be overridden using environment variables.
+# Convert the configuration key to uppercase and prefix with "MJ_".
+# Replace dots with underscores for nested configurations.
+# 
+# Examples:
+#   MJ_OBSIDIAN_VAULT_DIR="/path/to/vault"
+#   MJ_OBSIDIAN_BULLET_JOURNAL_DAILY_DIR="Daily Notes"
+#   MJ_OBSIDIAN_TEMPLATES_DIR="Templates"
+# 
+# VARIABLE INTERPOLATION:
+# Configuration values support variable interpolation using {{key}} syntax.
+# This allows you to reference other configuration values within the same file.
+# Variables are resolved at runtime, enabling dynamic path construction.
+#
+# Examples:
+#   obsidian.vault_dir = "/home/user/MyVault"
+#   obsidian.templates_dir = "{{obsidian.vault_dir}}/99 - Meta/00 - Templates"
+#   # At runtime: obsidian.templates_dir becomes "/home/user/MyVault/99 - Meta/00 - Templates"
+#
+#   obsidian.bullet_journal.daily_template_path = "{{obsidian.templates_dir}}/Daily.md"
+#   # At runtime: becomes "/home/user/MyVault/99 - Meta/00 - Templates/Daily.md"
+
+# ===========================================
+# OBSIDIAN VAULT SETTINGS
+# ===========================================
+[obsidian]
+vault_dir = '/home/maycon-jesus/Documents/notes'
+templates_dir = '{{obsidian.vault_dir}}/99 - Meta/00 - Templates'
+
+
+# ===========================================
+# BULLET JOURNAL ORGANIZATION
+# ===========================================
+[obsidian.bullet_journal]
+dir = '{{obsidian.vault_dir}}/03 - Journal'
+daily_dir = '{{obsidian.bullet_journal}}/{{DATE:YYYY}}/03 - Diários'
+daily_template_path = ''
+monthly_dir = '{{obsidian.bullet_journal}}/{{DATE:YYYY}}/01 - Meses'
+monthly_template_path = ''
+weekly_dir = '{{obsidian.bullet_journal}}/{{DATE:YYYY}}/02 - Semanas'
+weekly_template_path = ''
