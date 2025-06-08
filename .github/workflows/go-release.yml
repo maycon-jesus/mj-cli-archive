@@ -16,13 +16,13 @@ jobs:
       - name: Download Build Artifact Linux
         uses: actions/download-artifact@v4
         with:
-          name: ${{needs.build.outputs.mj}}
+          name: mj
           path: ./linux
 
       - name: Download Build Artifact Windows
         uses: actions/download-artifact@v4
         with:
-          name: ${{needs.build.outputs.mj-exe}}
+          name: mj-exe
           path: ./windows
 
       - name: Upload Release Asset
