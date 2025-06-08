@@ -17,10 +17,30 @@ func ViperGetStringVariablesResolved(key string) string {
 		panic(err)
 	}
 
-	variablesReplaced := exp.ReplaceAllStringFunc(value, func(match string) string {
-		varName := match[2 : len(match)-2] // Remove {{ and }}
-		return viper.GetString(varName)
-	})
+	// Track visited values to detect loops
+	visited := make(map[string]bool)
+	visited[value] = true
 
-	return variablesReplaced
+	// Keep replacing until no more variables are found
+	for {
+		newValue := exp.ReplaceAllStringFunc(value, func(match string) string {
+			varName := match[2 : len(match)-2] // Remove {{ and }}
+			return viper.GetString(varName)
+		})
+
+		// If no replacements were made, we're done
+		if newValue == value {
+			break
+		}
+
+		// Check for infinite loop
+		if visited[newValue] {
+			panic("Circular reference detected in variable replacement: " + key)
+		}
+
+		visited[newValue] = true
+		value = newValue
+	}
+
+	return value
 }
