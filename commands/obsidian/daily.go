@@ -23,36 +23,24 @@ var DailyCommand = &cobra.Command{
 }
 
 func CommandDailyValidadeFlags(cmd *cobra.Command, args []string) {
-	vaultDir, err := cmd.Flags().GetString("vault-dir")
-	cobra.CheckErr(err)
-
 	//date
 	date, err := cmd.Flags().GetString("date")
 	cobra.CheckErr(err)
-	dateTime, err := time.Parse("2006-01-02", date)
+	_, err = time.Parse("2006-01-02", date)
 	cobra.CheckErr(err)
 
-	//dir
-	outputDir, err := cmd.Flags().GetString("dir")
-	cobra.CheckErr(err)
-	outputDirNormalized, err := utils.NormalizePath(vaultDir, outputDir)
-	cobra.CheckErr(err)
-	err = cmd.Flags().Lookup("dir").Value.Set(outputDirNormalized)
-	cobra.CheckErr(err)
+	// dir
+	outputDir := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR")
+	if outputDir == "" {
+		cobra.CheckErr(errors.New("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR is not set. Please set it in your config file or use --dir flag"))
+	}
 
 	//template
-	templatePath, err := cmd.Flags().GetString("template")
-	cobra.CheckErr(err)
-	if templatePath != "" {
-		templatePathNormalized, err := utils.NormalizePath(vaultDir, templatePath)
-		cobra.CheckErr(err)
-		templatePathResolved := obsidian.DateReplacer(templatePathNormalized, dateTime)
-		templatePathExists := myIo.FileExists(templatePathResolved)
-		if !templatePathExists {
-			cobra.CheckErr(errors.New("Template does not exist: " + templatePathResolved))
-		}
-		err = cmd.Flags().Lookup("template").Value.Set(templatePathResolved)
-	}
+	// TODO: validate template path exists
+	// templatePath := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH")
+	// if templatePath == "" {
+	// 	cobra.CheckErr(errors.New("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH is not set. Please set it in your config file or use --template flag"))
+	// }
 }
 
 func GetCommandDaily() *cobra.Command {
@@ -92,10 +80,11 @@ func createDailyFile(soft bool, date time.Time, fileContent []byte, outputDir st
 func runDaily(cmd *cobra.Command, args []string) {
 	date, _ := cmd.Flags().GetString("date")
 	dateTime, _ := time.Parse("2006-01-02", date)
-	templatePath, _ := cmd.Flags().GetString("template")
-	outputDir, _ := cmd.Flags().GetString("dir")
 	nextDays, _ := cmd.Flags().GetInt("quantity")
 	soft, _ := cmd.Flags().GetBool("soft")
+
+	templatePath := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH")
+	outputDir := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR")
 
 	fileContent := []byte("")
 
