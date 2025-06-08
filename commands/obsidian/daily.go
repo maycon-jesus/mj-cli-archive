@@ -34,13 +34,6 @@ func CommandDailyValidadeFlags(cmd *cobra.Command, args []string) {
 	if outputDir == "" {
 		cobra.CheckErr(errors.New("OBSIDIAN.BULLET_JOURNAL.DAILY_DIR is not set. Please set it in your config file or use --dir flag"))
 	}
-
-	//template
-	// TODO: validate template path exists
-	// templatePath := utils.ViperGetStringVariablesResolved("OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH")
-	// if templatePath == "" {
-	// 	cobra.CheckErr(errors.New("OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH is not set. Please set it in your config file or use --template flag"))
-	// }
 }
 
 func GetCommandDaily() *cobra.Command {
