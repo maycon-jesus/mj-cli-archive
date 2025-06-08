@@ -18,5 +18,6 @@ func GetCommandRoot() *cobra.Command {
 	CmdRoot.AddCommand(GetCommandConfig())
 	CmdRoot.AddCommand(GetUuidCommand())
 	CmdRoot.AddCommand(GetExecTimeCommand())
+	CmdRoot.AddCommand(GetPostInstallCommand())
 	return CmdRoot
 }

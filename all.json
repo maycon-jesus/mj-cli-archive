@@ -1,0 +1,55 @@
+{
+  "dirs": {
+    "app": "~/Apps",
+    "bin": "~/bins"
+  },
+  "groups": [
+    {
+      "name": "Atualizando sistema",
+      "loopVariables": [
+        {
+          "example": "ABC"
+        }
+      ],
+      "steps": [
+        {
+          "type": "dnf-update"
+        },
+        {
+          "type": "flatpak-update"
+        },
+        {
+          "type": "dnf-install",
+          "config": {
+            "packages": []
+          }
+        },
+        {
+          "type": "write-file",
+          "config": {
+            "path": "/home/maycon-jesus/teste.json",
+            "content": "{}",
+            "sudo": false
+          }
+        },
+        {
+          "type": "custom-command",
+          "config": {
+            "command": "echo abc"
+          }
+        },
+        {
+          "type": "flatpak-install",
+          "config": {
+            "packages": [
+              [
+                "flathub",
+                "app.drey.MultiplicationPuzzle"
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

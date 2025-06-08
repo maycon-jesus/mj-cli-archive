@@ -4,3 +4,5 @@ build:
 	git add .
 	git commit -m "build"
 	git push
+dev-test:
+	cat a.json | go run main.go sn post-install-fedora2
