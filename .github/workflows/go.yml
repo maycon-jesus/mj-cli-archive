@@ -15,8 +15,8 @@ on:
         value: ${{ jobs.build.outputs.mj }}
 
 jobs:
-
   build:
+    name: Build
     runs-on: ubuntu-latest
     outputs:
       mj: ${{ steps.upload.outputs.mj }}
