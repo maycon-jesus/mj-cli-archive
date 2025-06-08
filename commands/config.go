@@ -40,7 +40,7 @@ func runE(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		fmt.Println("Possible configs:")
 		for k, v := range utils.AllConfigs {
-			fmt.Println(fmt.Sprintf("- %s: %s", k, v.Description))
+			fmt.Printf("- %s: %s\n", k, v.Description)
 		}
 		return nil
 	}
@@ -48,7 +48,7 @@ func runE(cmd *cobra.Command, args []string) error {
 	configName := args[0]
 	config, ok := utils.AllConfigs[configName]
 	if !ok {
-		return errors.New("Config not found")
+		return errors.New("config not found")
 	}
 
 	if len(args) == 1 {
