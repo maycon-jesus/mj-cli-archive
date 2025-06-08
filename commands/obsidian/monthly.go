@@ -93,7 +93,6 @@ func runMonthly(cmd *cobra.Command, args []string) {
 
 	for range nextDays {
 		resolvedOutputDir := obsidian.DateReplacer(outputDir, dateTime)
-		fmt.Println(resolvedOutputDir)
 		createMonthlyFile(soft, dateTime, fileContent, resolvedOutputDir)
 		dateTime = dateTime.AddDate(0, 1, 0)
 	}
