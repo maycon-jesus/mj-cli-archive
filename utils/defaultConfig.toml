@@ -42,7 +42,7 @@
 # OBSIDIAN VAULT SETTINGS
 # ===========================================
 [obsidian]
-vault_dir = '/home/maycon-jesus/Documents/notes'
+vault_dir = '.'
 templates_dir = '{{obsidian.vault_dir}}/99 - Meta/00 - Templates'
 
 
@@ -50,10 +50,10 @@ templates_dir = '{{obsidian.vault_dir}}/99 - Meta/00 - Templates'
 # BULLET JOURNAL ORGANIZATION
 # ===========================================
 [obsidian.bullet_journal]
+daily_dir = '{{obsidian.bullet_journal.dir}}/{{DATE:YYYY}}/03 - Diários'
+daily_template_path = '{{obsidian.templates_dir}}/03 - Dia.md'
 dir = '{{obsidian.vault_dir}}/03 - Journal'
-daily_dir = '{{obsidian.bullet_journal}}/{{DATE:YYYY}}/03 - Diários'
-daily_template_path = ''
-monthly_dir = '{{obsidian.bullet_journal}}/{{DATE:YYYY}}/01 - Meses'
-monthly_template_path = ''
-weekly_dir = '{{obsidian.bullet_journal}}/{{DATE:YYYY}}/02 - Semanas'
-weekly_template_path = ''
+monthly_dir = '{{obsidian.bullet_journal.dir}}/{{DATE:YYYY}}/01 - Meses'
+monthly_template_path = '{{obsidian.templates_dir}}/01 - Mes.md'
+weekly_dir = '{{obsidian.bullet_journal.dir}}/{{DATE:YYYY}}/02 - Semanas'
+weekly_template_path = '{{obsidian.templates_dir}}/02 - Semana.md'
