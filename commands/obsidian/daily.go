@@ -2,13 +2,15 @@ package obsidian
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"time"
+
 	"github.com/maycon-jesus/mj-cli/utils"
 	"github.com/maycon-jesus/mj-cli/utils/myIo"
 	"github.com/maycon-jesus/mj-cli/utils/obsidian"
 	"github.com/spf13/cobra"
-	"os"
-	"path/filepath"
-	"time"
+	"github.com/spf13/viper"
 )
 
 var DailyCommand = &cobra.Command{
@@ -57,8 +59,12 @@ func GetCommandDaily() *cobra.Command {
 	todayDate := time.Now().Format("2006-01-02")
 	DailyCommand.Flags().String("date", todayDate, "Date in format YYYY-MM-DD. If not provided, today's date will be used.\n")
 
-	utils.CreateRequiredFlagWithViperConfig(DailyCommand, "template", "", "Template to use for the daily note. If not provided, the default template will be used.", "obsidian-daily-template-path")
-	utils.CreateFlagWithViperConfig(DailyCommand, "dir", "", "Directory to create the daily note. If not provided, the current directory will be used.", "obsidian-daily-note-dir")
+	DailyCommand.Flags().String("template", "", "Path to the template file. If not provided, the default template will be used.")
+	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH", DailyCommand.Flags().Lookup("template"))
+
+	DailyCommand.Flags().String("dir", "", "Directory to create the note. If not provided, the current directory will be used.")
+	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR", DailyCommand.Flags().Lookup("dir"))
+
 	DailyCommand.Flags().Int("quantity", 1, "Generate the next n days. If not provided, the current day will be used.")
 	DailyCommand.Flags().Bool("soft", false, "Not generate error if file exists.")
 

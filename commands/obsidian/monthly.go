@@ -3,13 +3,15 @@ package obsidian
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
 	"github.com/maycon-jesus/mj-cli/utils"
 	"github.com/maycon-jesus/mj-cli/utils/myIo"
 	"github.com/maycon-jesus/mj-cli/utils/obsidian"
 	"github.com/spf13/cobra"
-	"os"
-	"path/filepath"
-	"time"
+	"github.com/spf13/viper"
 )
 
 var MonthlyCommand = &cobra.Command{
@@ -58,8 +60,12 @@ func GetCommandMonthly() *cobra.Command {
 	todayDate := time.Now().Format("2006-01-02")
 	MonthlyCommand.Flags().String("date", todayDate, "Date in format YYYY-MM-DD. If not provided, today's date will be used.\n")
 
-	utils.CreateRequiredFlagWithViperConfig(MonthlyCommand, "template", "", "Template to use for the monthly note. If not provided, the default template will be used.", "obsidian-monthly-template-path")
-	utils.CreateFlagWithViperConfig(MonthlyCommand, "dir", "", "Directory to create the monthly note. If not provided, the current directory will be used.", "obsidian-monthly-note-dir")
+	MonthlyCommand.Flags().String("template", "", "Path to the template file. If not provided, the default template will be used.")
+	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_MONTHLY_TEMPLATE_PATH", MonthlyCommand.Flags().Lookup("template"))
+
+	MonthlyCommand.Flags().String("dir", "", "Directory to create the note. If not provided, the current directory will be used.")
+	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_MONTHLY_DIR", MonthlyCommand.Flags().Lookup("dir"))
+
 	MonthlyCommand.Flags().Int("quantity", 1, "Generate the next n weeks. If not provided, the current day will be used.")
 	MonthlyCommand.Flags().Bool("soft", false, "Not generate error if file exists.")
 	return MonthlyCommand

@@ -1,9 +1,10 @@
 package utils
 
 import (
-	"github.com/spf13/viper"
 	"os"
 	"regexp"
+
+	"github.com/spf13/viper"
 )
 
 type ConfigValueValidator = func(value string) (bool, string)
@@ -15,49 +16,37 @@ type ConfigValue struct {
 }
 
 var AllConfigs = map[string]ConfigValue{
-	"obsidianVaultDir": {
+	"OBSIDIAN_VAULT_DIR": {
 		Description: "Directory default of obsidian vault",
 	},
-	"obsidianBulletJournalDir": {
+	"OBSIDIAN_TEMPLATES_DIR": {
+		Description:  "Directory where Obsidian templates are stored",
+		DefaultValue: "99 - Meta/00 - Templates",
+	},
+	"OBSIDIAN_BULLET_JOURNAL_DIR": {
 		Description:  "Directory default of bullet journal on obsidian vault",
 		DefaultValue: "03 - Journal",
 	},
-	"obsidianBulletJournalMonthDir": {
-		Description:  "",
-		DefaultValue: "01 - Meses",
-	},
-	"obsidianBulletJournalWeeklyDir": {
-		Description:  "",
-		DefaultValue: "02 - Semanas",
-	},
-	"obsidianBulletJournalDailyDir": {
-		Description:  "",
+	"OBSIDIAN_BULLET_JOURNAL_DAILY_DIR": {
+		Description:  "Subdirectory for daily bullet journal entries",
 		DefaultValue: "03 - Diários",
 	},
-	"obsidianTemplatesDir": {
-		Description:  "",
-		DefaultValue: "99 - Meta/00 - Templates",
+	"OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH": {
+		Description: "Path to the daily template file. If not provided, the default template will be used.",
 	},
-	"obsidian-vault-dir": {
-		Description: "",
+	"OBSIDIAN_BULLET_JOURNAL_WEEKLY_DIR": {
+		Description:  "Subdirectory for weekly bullet journal entries",
+		DefaultValue: "02 - Semanas",
 	},
-	"obsidian-daily-template-path": {
-		Description: "",
+	"OBSIDIAN_BULLET_JOURNAL_WEEKLY_TEMPLATE_PATH": {
+		Description: "Path to the weekly template file. If not provided, the default template will be used.",
 	},
-	"obsidian-daily-note-dir": {
-		Description: "",
+	"OBSIDIAN_BULLET_JOURNAL_MONTHLY_DIR": {
+		Description:  "Subdirectory for monthly bullet journal entries",
+		DefaultValue: "01 - Meses",
 	},
-	"obsidian-weekly-template-path": {
-		Description: "",
-	},
-	"obsidian-weekly-note-dir": {
-		Description: "",
-	},
-	"obsidian-monthly-template-path": {
-		Description: "",
-	},
-	"obsidian-monthly-note-dir": {
-		Description: "",
+	"OBSIDIAN_BULLET_JOURNAL_MONTHLY_TEMPLATE_PATH": {
+		Description: "Path to the monthly template file. If not provided, the default template will be used.",
 	},
 }
 
@@ -66,6 +55,7 @@ func LoadViper() {
 	viper.AddConfigPath(home)
 	viper.SetConfigName(".mj-cli")
 	viper.SetConfigType("json")
+	viper.SetEnvPrefix("MJ")
 	viper.AutomaticEnv()
 	if err := viper.ReadInConfig(); err != nil {
 		//panic(err)

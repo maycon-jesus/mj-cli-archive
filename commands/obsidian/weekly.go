@@ -4,14 +4,16 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"github.com/maycon-jesus/mj-cli/utils"
-	"github.com/maycon-jesus/mj-cli/utils/myIo"
-	"github.com/maycon-jesus/mj-cli/utils/obsidian"
-	"github.com/spf13/cobra"
 	"os"
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"github.com/maycon-jesus/mj-cli/utils"
+	"github.com/maycon-jesus/mj-cli/utils/myIo"
+	"github.com/maycon-jesus/mj-cli/utils/obsidian"
+	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
 
 var WeeklyCommand = &cobra.Command{
@@ -60,8 +62,12 @@ func GetCommandWeekly() *cobra.Command {
 	todayDate := time.Now().Format("2006-01-02")
 	WeeklyCommand.Flags().String("date", todayDate, "Date in format YYYY-MM-DD. If not provided, today's date will be used.\n")
 
-	utils.CreateRequiredFlagWithViperConfig(WeeklyCommand, "template", "", "Template to use for the weekly note. If not provided, the default template will be used.", "obsidian-weekly-template-path")
-	utils.CreateFlagWithViperConfig(WeeklyCommand, "dir", "", "Directory to create the weekly note. If not provided, the current directory will be used.", "obsidian-weekly-note-dir")
+	WeeklyCommand.Flags().String("template", "", "Path to the template file. If not provided, the default template will be used.")
+	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_WEEKLY_TEMPLATE_PATH", WeeklyCommand.Flags().Lookup("template"))
+
+	WeeklyCommand.Flags().String("dir", "", "Directory to create the note. If not provided, the current directory will be used.")
+	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_WEEKLY_DIR", WeeklyCommand.Flags().Lookup("dir"))
+
 	WeeklyCommand.Flags().Int("quantity", 1, "Generate the next n weeks. If not provided, the current day will be used.")
 	WeeklyCommand.Flags().Bool("soft", false, "Not generate error if file exists.")
 
