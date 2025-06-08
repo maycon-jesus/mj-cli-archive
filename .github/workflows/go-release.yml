@@ -13,16 +13,23 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Download Build Artifact
+      - name: Download Build Artifact Linux
         uses: actions/download-artifact@v4
         with:
-          name: mj
-          path: ./
+          name: ${{needs.build.outputs.mj}}
+          path: ./linux
+
+      - name: Download Build Artifact Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{needs.build.outputs.mj-exe}}
+          path: ./windows
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v1
         with:
           files: |
             ./mj
+            ./mj.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
