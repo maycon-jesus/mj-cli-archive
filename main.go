@@ -6,7 +6,6 @@ import (
 
 	"github.com/maycon-jesus/mj-cli/commands"
 	"github.com/maycon-jesus/mj-cli/utils"
-	"github.com/spf13/viper"
 )
 
 func main() {
@@ -26,20 +25,5 @@ func main() {
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
-	}
-
-	// Try save on exists config file
-	err := viper.WriteConfig()
-	if err != nil {
-		//If config file not exists try create new
-		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
-			err := viper.SafeWriteConfig()
-			if err != nil {
-				panic(err)
-
-			}
-		} else {
-			panic(err)
-		}
 	}
 }
