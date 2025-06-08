@@ -17,13 +17,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: mj
-          path: ./linux
+          path: ./
 
       - name: Download Build Artifact Windows
         uses: actions/download-artifact@v4
         with:
           name: mj-exe
-          path: ./windows
+          path: ./
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v1
