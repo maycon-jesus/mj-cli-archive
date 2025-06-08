@@ -10,16 +10,20 @@ on:
     branches: [ "main" ]
   workflow_call: 
     outputs:
-      mj-bin:
-        description: The path to the built binary
+      mj:
+        description: The path to the built binary for Linux
         value: ${{ jobs.build.outputs.mj }}
+      mj-exe:
+        description: The path to the built binary for Windows
+        value: ${{ jobs.build.outputs.mj-exe }}
 
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
     outputs:
-      mj: ${{ steps.upload.outputs.mj }}
+      mj: ${{ steps.upload-linux.outputs.artifact-id }}
+      mj-exe: ${{ steps.upload-windows.outputs.artifact-id }}
 
     steps:
     - name: Checkout
@@ -32,12 +36,20 @@ jobs:
 
     - name: Build Linux
       run: GOOS=linux GOARCH=amd64 go build -v -o mj ./main.go
-    - name: Build Windows
-      run: GOOS=windows GOARCH=amd64 go build -v -o mj.exe ./main.go
 
-    - name: Upload Build Artifact
-      id: upload
+    - name: Upload Linux Build Artifact
+      id: upload-linux
       uses: actions/upload-artifact@v4
       with:
         name: mj
         path: ./mj
+
+    - name: Build Windows
+      run: GOOS=windows GOARCH=amd64 go build -v -o mj.exe ./main.go
+
+    - name: Upload Linux Build Artifact
+      id: upload-windows
+      uses: actions/upload-artifact@v4
+      with:
+        name: mj-exe
+        path: ./mj.exe
