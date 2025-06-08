@@ -1,11 +1,9 @@
 name: Release
 
-on: 
-  release: 
-    types: [created]
-
-permissions:
-  contents: write  # Required to upload release assets
+on:
+  push:
+    tags:
+      - "v*.*.*"
 
 jobs:
   build:
@@ -14,8 +12,6 @@ jobs:
   release:
     runs-on: ubuntu-latest
     needs: build
-    permissions:
-      contents: write  # Ensure this job can write to releases
     steps:
       - name: Download Build Artifact
         uses: actions/download-artifact@v4
@@ -24,11 +20,9 @@ jobs:
           path: ./
 
       - name: Upload Release Asset
-        uses: actions/upload-release-asset@v1
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            ./mj
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./mj
-          asset_name: mj
-          asset_content_type: application/octet-stream
