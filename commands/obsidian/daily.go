@@ -30,16 +30,16 @@ func CommandDailyValidadeFlags(cmd *cobra.Command, args []string) {
 	cobra.CheckErr(err)
 
 	// dir
-	outputDir := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR")
+	outputDir := utils.ViperGetStringVariablesResolved("OBSIDIAN.BULLET_JOURNAL.DAILY_DIR")
 	if outputDir == "" {
-		cobra.CheckErr(errors.New("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR is not set. Please set it in your config file or use --dir flag"))
+		cobra.CheckErr(errors.New("OBSIDIAN.BULLET_JOURNAL.DAILY_DIR is not set. Please set it in your config file or use --dir flag"))
 	}
 
 	//template
 	// TODO: validate template path exists
-	// templatePath := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH")
+	// templatePath := utils.ViperGetStringVariablesResolved("OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH")
 	// if templatePath == "" {
-	// 	cobra.CheckErr(errors.New("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH is not set. Please set it in your config file or use --template flag"))
+	// 	cobra.CheckErr(errors.New("OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH is not set. Please set it in your config file or use --template flag"))
 	// }
 }
 
@@ -48,10 +48,10 @@ func GetCommandDaily() *cobra.Command {
 	DailyCommand.Flags().String("date", todayDate, "Date in format YYYY-MM-DD. If not provided, today's date will be used.\n")
 
 	DailyCommand.Flags().String("template", "", "Path to the template file. If not provided, the default template will be used.")
-	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH", DailyCommand.Flags().Lookup("template"))
+	viper.BindPFlag("OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH", DailyCommand.Flags().Lookup("template"))
 
 	DailyCommand.Flags().String("dir", "", "Directory to create the note. If not provided, the current directory will be used.")
-	viper.BindPFlag("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR", DailyCommand.Flags().Lookup("dir"))
+	viper.BindPFlag("OBSIDIAN.BULLET_JOURNAL.DAILY_DIR", DailyCommand.Flags().Lookup("dir"))
 
 	DailyCommand.Flags().Int("quantity", 1, "Generate the next n days. If not provided, the current day will be used.")
 	DailyCommand.Flags().Bool("soft", false, "Not generate error if file exists.")
@@ -83,8 +83,8 @@ func runDaily(cmd *cobra.Command, args []string) {
 	nextDays, _ := cmd.Flags().GetInt("quantity")
 	soft, _ := cmd.Flags().GetBool("soft")
 
-	templatePath := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_TEMPLATE_PATH")
-	outputDir := utils.ViperGetStringVariablesResolved("OBSIDIAN_BULLET_JOURNAL_DAILY_DIR")
+	templatePath := utils.ViperGetStringVariablesResolved("OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH")
+	outputDir := utils.ViperGetStringVariablesResolved("OBSIDIAN.BULLET_JOURNAL.DAILY_DIR")
 
 	fileContent := []byte("")
 
