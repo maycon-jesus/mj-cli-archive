@@ -12,7 +12,7 @@ func ViperGetStringVariablesResolved(key string) string {
 		return ""
 	}
 
-	exp, err := regexp.Compile(`{{([a-zA-Z0-9_]+)}}`)
+	exp, err := regexp.Compile(`{{([a-zA-Z0-9_.]+)}}`)
 	if err != nil {
 		panic(err)
 	}
