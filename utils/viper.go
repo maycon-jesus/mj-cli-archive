@@ -6,16 +6,15 @@ import (
 	"github.com/spf13/viper"
 )
 
+var variableRegex = regexp.MustCompile(`{{([a-zA-Z0-9_.]+)}}`)
+
 func ViperGetStringVariablesResolved(key string) string {
 	value := viper.GetString(key)
 	if value == "" {
 		return ""
 	}
 
-	exp, err := regexp.Compile(`{{([a-zA-Z0-9_.]+)}}`)
-	if err != nil {
-		panic(err)
-	}
+	exp := variableRegex
 
 	// Track visited values to detect loops
 	visited := make(map[string]bool)
