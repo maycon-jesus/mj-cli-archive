@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"fmt"
+
 	"github.com/maycon-jesus/mj-cli/utils"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -13,6 +14,22 @@ var Obsidian = &cobra.Command{
 	Short: "Obter ou definir configuração",
 	Args:  cobra.RangeArgs(0, 2),
 	RunE:  runE,
+	PersistentPostRun: func(cmd *cobra.Command, args []string) {
+		// Try save on exists config file
+		err := viper.WriteConfig()
+		if err != nil {
+			//If config file not exists try create new
+			if _, ok := err.(viper.ConfigFileNotFoundError); ok {
+				err := viper.SafeWriteConfig()
+				if err != nil {
+					panic(err)
+
+				}
+			} else {
+				panic(err)
+			}
+		}
+	},
 }
 
 func GetCommandConfig() *cobra.Command {
@@ -23,7 +40,7 @@ func runE(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		fmt.Println("Possible configs:")
 		for k, v := range utils.AllConfigs {
-			fmt.Println(fmt.Sprintf("- %s: %s", k, v.Description))
+			fmt.Printf("- %s: %s\n", k, v.Description)
 		}
 		return nil
 	}
@@ -31,7 +48,7 @@ func runE(cmd *cobra.Command, args []string) error {
 	configName := args[0]
 	config, ok := utils.AllConfigs[configName]
 	if !ok {
-		return errors.New("Config not found")
+		return errors.New("config not found")
 	}
 
 	if len(args) == 1 {

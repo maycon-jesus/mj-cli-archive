@@ -1,10 +1,16 @@
 package utils
 
 import (
-	"github.com/spf13/viper"
+	_ "embed"
 	"os"
+	"path/filepath"
 	"regexp"
+
+	"github.com/spf13/viper"
 )
+
+//go:embed defaultConfig.toml
+var defaultConfig string
 
 type ConfigValueValidator = func(value string) (bool, string)
 
@@ -15,60 +21,54 @@ type ConfigValue struct {
 }
 
 var AllConfigs = map[string]ConfigValue{
-	"obsidianVaultDir": {
+	"OBSIDIAN.VAULT_DIR": {
 		Description: "Directory default of obsidian vault",
 	},
-	"obsidianBulletJournalDir": {
+	"OBSIDIAN.TEMPLATES_DIR": {
+		Description:  "Directory where Obsidian templates are stored",
+		DefaultValue: "99 - Meta/00 - Templates",
+	},
+	"OBSIDIAN.BULLET_JOURNAL.DIR": {
 		Description:  "Directory default of bullet journal on obsidian vault",
 		DefaultValue: "03 - Journal",
 	},
-	"obsidianBulletJournalMonthDir": {
-		Description:  "",
-		DefaultValue: "01 - Meses",
-	},
-	"obsidianBulletJournalWeeklyDir": {
-		Description:  "",
-		DefaultValue: "02 - Semanas",
-	},
-	"obsidianBulletJournalDailyDir": {
-		Description:  "",
+	"OBSIDIAN.BULLET_JOURNAL.DAILY_DIR": {
+		Description:  "Subdirectory for daily bullet journal entries",
 		DefaultValue: "03 - Diários",
 	},
-	"obsidianTemplatesDir": {
-		Description:  "",
-		DefaultValue: "99 - Meta/00 - Templates",
+	"OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH": {
+		Description: "Path to the daily template file. If not provided, the default template will be used.",
 	},
-	"obsidian-vault-dir": {
-		Description: "",
+	"OBSIDIAN.BULLET_JOURNAL.WEEKLY_DIR": {
+		Description:  "Subdirectory for weekly bullet journal entries",
+		DefaultValue: "02 - Semanas",
 	},
-	"obsidian-daily-template-path": {
-		Description: "",
+	"OBSIDIAN.BULLET_JOURNAL.WEEKLY_TEMPLATE_PATH": {
+		Description: "Path to the weekly template file. If not provided, the default template will be used.",
 	},
-	"obsidian-daily-note-dir": {
-		Description: "",
+	"OBSIDIAN.BULLET_JOURNAL.MONTHLY_DIR": {
+		Description:  "Subdirectory for monthly bullet journal entries",
+		DefaultValue: "01 - Meses",
 	},
-	"obsidian-weekly-template-path": {
-		Description: "",
-	},
-	"obsidian-weekly-note-dir": {
-		Description: "",
-	},
-	"obsidian-monthly-template-path": {
-		Description: "",
-	},
-	"obsidian-monthly-note-dir": {
-		Description: "",
+	"OBSIDIAN.BULLET_JOURNAL.MONTHLY_TEMPLATE_PATH": {
+		Description: "Path to the monthly template file. If not provided, the default template will be used.",
 	},
 }
 
 func LoadViper() {
 	home, _ := os.UserHomeDir()
+
+	// Create default config file if it doesn't exist
+	createDefaultConfigIfNotExists(home)
+
+	viper.AddConfigPath(".")
 	viper.AddConfigPath(home)
 	viper.SetConfigName(".mj-cli")
-	viper.SetConfigType("json")
+	viper.SetConfigType("toml")
+	viper.SetEnvPrefix("MJ")
 	viper.AutomaticEnv()
 	if err := viper.ReadInConfig(); err != nil {
-		//panic(err)
+		panic(err)
 	}
 
 	for k, v := range AllConfigs {
@@ -86,5 +86,21 @@ func validatorRegex(regex string) ConfigValueValidator {
 			return match, ""
 		}
 		return match, "Valor não bate com o Regexp"
+	}
+}
+
+func createDefaultConfigIfNotExists(homeDir string) {
+	configPath := filepath.Join(homeDir, ".mj-cli.toml")
+
+	// Check if config file already exists
+	if _, err := os.Stat(configPath); err == nil {
+		return // File exists, nothing to do
+	}
+
+	// Write the default config file
+	if err := os.WriteFile(configPath, []byte(defaultConfig), 0644); err != nil {
+		// If we can't write the config file, just continue silently
+		// The application will work with default values
+		return
 	}
 }
