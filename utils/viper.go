@@ -25,7 +25,10 @@ func ViperGetStringVariablesResolved(key string) string {
 	for {
 		newValue := exp.ReplaceAllStringFunc(value, func(match string) string {
 			varName := match[2 : len(match)-2] // Remove {{ and }}
-			return viper.GetString(varName)
+			if str := viper.GetString(varName); str != "" {
+				return str
+			}
+			return match // If variable not found, return the original match
 		})
 
 		// If no replacements were made, we're done
