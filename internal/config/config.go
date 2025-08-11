@@ -14,9 +14,14 @@ var defaultConfig string
 type ConfigValueValidator = func(value string) (bool, string)
 
 type ConfigValue struct {
+	Name         string
 	Description  string
 	DefaultValue string
 	Validators   []ConfigValueValidator
+}
+
+func (c ConfigValue) GetValue() string {
+	return viper.GetString(c.Description)
 }
 
 type ConfigDefinition = map[string]ConfigValue
