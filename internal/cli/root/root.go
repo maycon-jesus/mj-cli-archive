@@ -6,10 +6,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// getConfigDefinitionRootCmd returns the root configuration definition map for the CLI.
 func getConfigDefinitionRootCmd() config.ConfigDefinition {
 	return config.ConfigDefinition{}
 }
 
+// NewRootCmd initializes and returns the root command for the CLI, registering configurations and adding subcommands.
 func NewRootCmd() *cobra.Command {
 	config.RegisterConfigDefinition(getConfigDefinitionRootCmd())
 
