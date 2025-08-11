@@ -29,7 +29,7 @@ func gcloudLogin() {
 	cobra.CheckErr(err)
 }
 
-func runPortForwardAutoblocsCmd(cmd *cobra.Command, args []string) {
+func runPortForwardAutoblocsCmd(_ *cobra.Command, _ []string) {
 	gcloudLogin()
 
 	for {
