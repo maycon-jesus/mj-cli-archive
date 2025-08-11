@@ -7,8 +7,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// checkIsLogged validates if the user has an active session by attempting to retrieve an identity token using gcloud CLI.
-// Returns true if successfully authenticated, otherwise returns false.
+// checkIsLoggedGcloud verifies if a user is currently authenticated with Google Cloud CLI by checking the identity token.
 func checkIsLoggedGcloud() bool {
 	_, err := terminal.RunCommand("gcloud", []string{"auth", "print-identity-token"})
 
@@ -18,7 +17,7 @@ func checkIsLoggedGcloud() bool {
 	return true
 }
 
-// gcloudLogin ensures the user is authenticated with gcloud by checking logged-in status and triggering login if necessary.
+// gcloudLogin ensures the user is authenticated with Google Cloud by checking the current session and prompting login if necessary.
 func gcloudLogin() {
 	logged := checkIsLoggedGcloud()
 	if logged {
@@ -29,6 +28,7 @@ func gcloudLogin() {
 	cobra.CheckErr(err)
 }
 
+// runPortForwardAutoblocsCmd establishes a port-forwarding session to the Autoblocs API service and reattempts if interrupted.
 func runPortForwardAutoblocsCmd(_ *cobra.Command, _ []string) {
 	gcloudLogin()
 
@@ -38,6 +38,7 @@ func runPortForwardAutoblocsCmd(_ *cobra.Command, _ []string) {
 	}
 }
 
+// newPortForwardAutoblocsCmd creates a Cobra command for port-forwarding to the Autoblocs API service.
 func newPortForwardAutoblocsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "port-forward-autoblocs-api",
