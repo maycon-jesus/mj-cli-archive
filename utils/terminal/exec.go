@@ -115,7 +115,6 @@ func RunCommandRealtime(command string, opts RunCommandOptions) error {
 	err = cmde.Run()
 	clearStdin()
 	if err != nil {
-		fmt.Println("Error: ", err)
 		return err
 	}
 	return nil
