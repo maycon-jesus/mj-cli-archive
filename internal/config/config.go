@@ -21,7 +21,7 @@ type ConfigValue struct {
 
 type ConfigDefinition = map[string]ConfigValue
 
-func LoadViper() {
+func LoadConfigs() {
 	home, _ := os.UserHomeDir()
 
 	// Create default config file if it doesn't exist
