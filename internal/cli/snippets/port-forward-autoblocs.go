@@ -33,7 +33,7 @@ func runPortForwardAutoblocsCmd(_ *cobra.Command, _ []string) {
 	gcloudLogin()
 
 	for {
-		terminal.RunCommandRealtime("kubectl port-forward --namespace apps autoblocs-api-infra-api-0 8081:8080", terminal.RunCommandOptions{})
+		_ = terminal.RunCommandRealtime("kubectl port-forward --namespace apps autoblocs-api-infra-api-0 8081:8080", terminal.RunCommandOptions{})
 		time.Sleep(3 * time.Second)
 	}
 }
