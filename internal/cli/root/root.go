@@ -1,7 +1,9 @@
 package root
 
 import (
+	"github.com/maycon-jesus/mj-cli/internal/cli/bookmark"
 	"github.com/maycon-jesus/mj-cli/internal/cli/snippets"
+	"github.com/maycon-jesus/mj-cli/internal/cli/uuid"
 	"github.com/maycon-jesus/mj-cli/internal/config"
 	"github.com/spf13/cobra"
 )
@@ -22,6 +24,8 @@ func NewRootCmd() *cobra.Command {
 	}
 
 	cmd.AddCommand(snippets.NewSnippetsCmd())
+	cmd.AddCommand(uuid.NewUuidCmd())
+	cmd.AddCommand(bookmark.NewBookmarkCmd())
 
 	return cmd
 }

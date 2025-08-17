@@ -43,43 +43,6 @@ func LoadConfigs() {
 		panic(err)
 	}
 
-	allConfigs := ConfigDefinition{
-		"OBSIDIAN.VAULT_DIR": {
-			Description: "Directory default of obsidian vault",
-		},
-		"OBSIDIAN.TEMPLATES_DIR": {
-			Description:  "Directory where Obsidian templates are stored",
-			DefaultValue: "99 - Meta/00 - Templates",
-		},
-		"OBSIDIAN.BULLET_JOURNAL.DIR": {
-			Description:  "Directory default of bullet journal on obsidian vault",
-			DefaultValue: "03 - Journal",
-		},
-		"OBSIDIAN.BULLET_JOURNAL.DAILY_DIR": {
-			Description:  "Subdirectory for daily bullet journal entries",
-			DefaultValue: "03 - Diários",
-		},
-		"OBSIDIAN.BULLET_JOURNAL.DAILY_TEMPLATE_PATH": {
-			Description: "Path to the daily template file. If not provided, the default template will be used.",
-		},
-		"OBSIDIAN.BULLET_JOURNAL.WEEKLY_DIR": {
-			Description:  "Subdirectory for weekly bullet journal entries",
-			DefaultValue: "02 - Semanas",
-		},
-		"OBSIDIAN.BULLET_JOURNAL.WEEKLY_TEMPLATE_PATH": {
-			Description: "Path to the weekly template file. If not provided, the default template will be used.",
-		},
-		"OBSIDIAN.BULLET_JOURNAL.MONTHLY_DIR": {
-			Description:  "Subdirectory for monthly bullet journal entries",
-			DefaultValue: "01 - Meses",
-		},
-		"OBSIDIAN.BULLET_JOURNAL.MONTHLY_TEMPLATE_PATH": {
-			Description: "Path to the monthly template file. If not provided, the default template will be used.",
-		},
-	}
-
-	RegisterConfigDefinition(allConfigs)
-
 }
 
 // RegisterConfigDefinition registers a map of configuration definitions and applies their default values if not already set.
@@ -105,4 +68,20 @@ func createDefaultConfigIfNotExists(homeDir string) {
 		// The application will work with default values
 		return
 	}
+}
+
+func SaveConfig() error {
+	err := viper.WriteConfig()
+	if err != nil {
+		//If config file not exists try create new
+		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
+			err := viper.SafeWriteConfig()
+			if err != nil {
+				return err
+			}
+		} else {
+			return err
+		}
+	}
+	return nil
 }

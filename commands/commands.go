@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"github.com/maycon-jesus/mj-cli/commands/obsidian"
 	"github.com/spf13/cobra"
 )
 
@@ -13,10 +12,7 @@ var CmdRoot = &cobra.Command{
 }
 
 func GetCommandRoot() *cobra.Command {
-	CmdRoot.AddCommand(obsidian.GetCommandObsidian())
-	CmdRoot.AddCommand(GetSnippetsCommand())
 	CmdRoot.AddCommand(GetCommandConfig())
-	CmdRoot.AddCommand(GetUuidCommand())
 	CmdRoot.AddCommand(GetExecTimeCommand())
 	CmdRoot.AddCommand(GetPostInstallCommand())
 	return CmdRoot
