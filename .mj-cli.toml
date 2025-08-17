@@ -1,20 +1,3 @@
-obsidian_bullet_journal_daily_dir = ''
-obsidian_bullet_journal_daily_template_path = ''
-obsidian_bullet_journal_monthly_dir = ''
-obsidian_bullet_journal_monthly_template_path = ''
-obsidian_bullet_journal_weekly_dir = ''
-obsidian_bullet_journal_weekly_template_path = ''
-obsidiantemplatesdir = 'gggg'
-
-[obsidian]
-templates_dir = '{{obsidian.vault_dir}}/99 - Meta/00 - Templates'
-vault_dir = '/home/maycon-jesus/Documents/notes'
-
-[obsidian.bullet_journal]
-daily_dir = '{{obsidian.bullet_journal.dir}}/{{DATE:YYYY}}/03 - Diários'
-daily_template_path = '{{obsidian.templates_dir}}/03 - Dia.md'
-dir = '{{obsidian.vault_dir}}/03 - Journal'
-monthly_dir = '{{obsidian.bullet_journal.dir}}/{{DATE:YYYY}}/01 - Meses'
-monthly_template_path = '{{obsidian.templates_dir}}/01 - Mes.md'
-weekly_dir = '{{obsidian.bullet_journal.dir}}/{{DATE:YYYY}}/02 - Semanas'
-weekly_template_path = '{{obsidian.templates_dir}}/02 - Semana.md'
+[bookmark]
+[bookmark.list]
+a = 'https://google.com'
