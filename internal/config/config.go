@@ -21,7 +21,7 @@ type ConfigValue struct {
 }
 
 func (c ConfigValue) GetValue() string {
-	return viper.GetString(c.Description)
+	return viper.GetString(c.Name)
 }
 
 type ConfigDefinition = map[string]ConfigValue
