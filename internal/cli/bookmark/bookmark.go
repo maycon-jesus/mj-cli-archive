@@ -12,6 +12,7 @@ func NewBookmarkCmd() *cobra.Command {
 	cmd.AddCommand(newSetBookmarkCmd())
 	cmd.AddCommand(newRemoveBookmarkCmd())
 	cmd.AddCommand(newListBookmarkCmd())
+	cmd.AddCommand(newOpenBookmarkCmd())
 
 	return cmd
 }
