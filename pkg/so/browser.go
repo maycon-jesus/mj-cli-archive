@@ -21,7 +21,9 @@ func OpenBrowserUrl(url string) error {
 	}
 
 	args = append(args, url)
-	exec.Command(cmd, args...).Start()
+	if err := exec.Command(cmd, args...).Start(); err != nil {
+		return err
+	}
 
 	return nil
 }
