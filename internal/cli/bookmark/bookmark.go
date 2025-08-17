@@ -5,7 +5,7 @@ import "github.com/spf13/cobra"
 func NewBookmarkCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "bookmark",
-		Short:   "Manage bookmarks bookmarks",
+		Short:   "Manage bookmarks",
 		Aliases: []string{"bk"},
 	}
 
