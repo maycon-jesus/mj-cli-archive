@@ -12,6 +12,7 @@ func newSetBookmarkCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "set <name> <url>",
 		Short:   "Set a bookmark for the current project",
+		Aliases: []string{"add"},
 		PreRunE: validateSetBookmarkArgs,
 		RunE:    runSetBookmark,
 	}
