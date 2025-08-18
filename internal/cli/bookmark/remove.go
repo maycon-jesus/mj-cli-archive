@@ -5,7 +5,6 @@ import (
 
 	"github.com/maycon-jesus/mj-cli/internal/config"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 func newRemoveBookmarkCmd() *cobra.Command {
@@ -30,7 +29,12 @@ func validateRemoveBookmarkArgs(cmd *cobra.Command, args []string) error {
 func runRemoveBookmark(cmd *cobra.Command, args []string) error {
 	name := args[0]
 
-	viper.Set("bookmark.list."+name, "")
-	config.SaveConfig()
+	cfg, err := config.NewBookmarkConfig()
+	cobra.CheckErr(err)
+
+	cfg.RemoveBookmark(name)
+
+	err = cfg.Save()
+	cobra.CheckErr(err)
 	return nil
 }

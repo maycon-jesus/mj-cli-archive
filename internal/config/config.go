@@ -85,3 +85,8 @@ func SaveConfig() error {
 	}
 	return nil
 }
+
+func getJsonConfigPath(name string) string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".mj-cli", name+".json")
+}
