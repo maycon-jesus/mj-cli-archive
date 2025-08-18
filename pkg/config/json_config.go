@@ -2,7 +2,6 @@ package config
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -48,7 +47,6 @@ func NewJSONConfig[configDto interface{}](configPath string, defaultConfig confi
 		}
 
 		// Ensure the directory exists
-		fmt.Println("Creating directory for config file:", filepath.Dir(configPath))
 		err = os.MkdirAll(filepath.Dir(configPath), 0755)
 		if err != nil {
 			return nil, err
@@ -60,7 +58,6 @@ func NewJSONConfig[configDto interface{}](configPath string, defaultConfig confi
 			return nil, err
 		}
 	}
-	fmt.Println("Using config file:", configPath)
 
 	return &JSONConfig[configDto]{configPath: configPath}, nil
 }
