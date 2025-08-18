@@ -5,7 +5,6 @@ import (
 
 	"github.com/maycon-jesus/mj-cli/internal/config"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 func newSetBookmarkCmd() *cobra.Command {
@@ -31,7 +30,12 @@ func runSetBookmark(cmd *cobra.Command, args []string) error {
 	name := args[0]
 	url := args[1]
 
-	viper.Set("bookmark.list."+name, url)
-	config.SaveConfig()
+	cfg, err := config.NewBookmarkConfig()
+	cobra.CheckErr(err)
+
+	cfg.AddBookmark(name, url)
+
+	err = cfg.Save()
+	cobra.CheckErr(err)
 	return nil
 }

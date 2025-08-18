@@ -1,8 +1,8 @@
 package bookmark
 
 import (
+	"github.com/maycon-jesus/mj-cli/internal/config"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 func newListBookmarkCmd() *cobra.Command {
@@ -17,9 +17,10 @@ func newListBookmarkCmd() *cobra.Command {
 }
 
 func runListBookmark(cmd *cobra.Command, args []string) error {
-	bookmarks := viper.GetStringMapString("bookmark.list")
+	cfg, err := config.NewBookmarkConfig()
+	cobra.CheckErr(err)
 
-	for name, url := range bookmarks {
+	for name, url := range cfg.GetAllBookmarks() {
 		if url == "" {
 			continue // Skip empty bookmarks
 		}

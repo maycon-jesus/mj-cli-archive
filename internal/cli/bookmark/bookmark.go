@@ -1,6 +1,12 @@
 package bookmark
 
-import "github.com/spf13/cobra"
+import (
+	"github.com/spf13/cobra"
+)
+
+type a struct {
+	ABC string
+}
 
 func NewBookmarkCmd() *cobra.Command {
 	cmd := &cobra.Command{

@@ -3,9 +3,9 @@ package bookmark
 import (
 	"errors"
 
+	"github.com/maycon-jesus/mj-cli/internal/config"
 	"github.com/maycon-jesus/mj-cli/pkg/so"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 func newOpenBookmarkCmd() *cobra.Command {
@@ -29,9 +29,13 @@ func validateOpenBookmarkArgs(cmd *cobra.Command, args []string) error {
 
 func runOpenBookmark(cmd *cobra.Command, args []string) error {
 	name := args[0]
-	url := viper.GetString("bookmark.list." + name)
 
-	if url == "" {
+	cfg, err := config.NewBookmarkConfig()
+	cobra.CheckErr(err)
+
+	url, exists := cfg.GetBookmark(name)
+
+	if !exists {
 		return errors.New("bookmark not found")
 	}
 
