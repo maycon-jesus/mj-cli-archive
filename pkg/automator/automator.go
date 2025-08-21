@@ -1,30 +1,37 @@
 package automator
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
 
 	"github.com/maycon-jesus/mj-cli/pkg/automator/api"
 )
 
 type Workflow struct {
 	Variables map[string]string                `json:"variables"`
-	Steps     []api.Step                       `json:"steps"`
-	Blocks    map[string][]api.Step            `json:"blocks"`
+	Steps     []*api.Step                      `json:"steps"`
+	Blocks    map[string][]*api.Step           `json:"blocks"`
 	runners   map[string]api.StepRunnerFactory `json:"-"`
 
 	// Internal state for execution
-	stepsToRun  []api.Step   `json:"-"`
-	stepsRunned []api.Step   `json:"-"`
+	stepsToRun  []*api.Step  `json:"-"`
+	stepsRunned []*api.Step  `json:"-"`
 	ctx         *api.Context `json:"-"`
 }
 
 func NewWorkflow() *Workflow {
 	w := &Workflow{
 		Variables: make(map[string]string),
-		Blocks:    make(map[string][]api.Step),
+		Steps:     make([]*api.Step, 0),
+		Blocks:    make(map[string][]*api.Step),
 		runners:   make(map[string]api.StepRunnerFactory),
+
+		// Initialize internal state
+		stepsToRun:  make([]*api.Step, 0),
+		stepsRunned: make([]*api.Step, 0),
 		ctx: &api.Context{
-			Logger:    api.NewLogger(),
 			Variables: make(map[string]string),
 			Step:      nil,
 		},
@@ -36,6 +43,8 @@ func NewWorkflow() *Workflow {
 func (w *Workflow) Execute() {
 	for i := len(w.Steps) - 1; i >= 0; i-- {
 		step := w.Steps[i]
+		step.SetStatusPending()
+		step.SetLogger(api.NewLogger())
 		w.stepsToRun = append(w.stepsToRun, step)
 	}
 
@@ -47,16 +56,35 @@ func (w *Workflow) Execute() {
 
 	for len(w.stepsToRun) > 0 {
 		step := w.stepsToRun[len(w.stepsToRun)-1]
-		w.ctx.Step = &step
+		w.ctx.Step = step
+		w.ctx.Step.SetStatusRunning()
 		w.stepsToRun = w.stepsToRun[0 : len(w.stepsToRun)-1]
 		runner, ok := w.runners[step.Type]
 		if !ok {
 			panic(fmt.Sprintf("No runner registered for step type '%s' (step: %s)", step.Type, step.Name))
 		}
 
-		nextBlocks, err := runner.Execute(w.ctx)
-		if err != nil {
-			panic(fmt.Sprintf("Error executing step %s: %v", step.Name, err))
+		done := make(chan struct{})
+		var nextBlocks []string
+		var err error
+		fmt.Println(step.MaxDuration)
+		go func() {
+			nextBlocks, err = runner.Execute(w.ctx)
+			close(done)
+		}()
+
+		select {
+		case <-done:
+			if err != nil {
+				w.ctx.Step.SetStatusFailed(err)
+			}
+		case <-w.ctx.Step.Timeout():
+			w.ctx.Step.SetStatusFailed(errors.New("timeout"))
+		}
+
+		if w.ctx.Step.Status == "failed" {
+			w.stepsRunned = append(w.stepsRunned, step)
+			break
 		}
 
 		for i := len(nextBlocks) - 1; i >= 0; i-- {
@@ -68,8 +96,10 @@ func (w *Workflow) Execute() {
 			}
 		}
 
+		w.ctx.Step.SetStatusSuccess()
 		w.stepsRunned = append(w.stepsRunned, step)
 	}
 
-	fmt.Println(w.ctx.Logger.GetLogs())
+	r, _ := json.Marshal(w.stepsRunned)
+	os.WriteFile("result.json", r, 0644)
 }

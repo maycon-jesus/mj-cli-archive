@@ -15,13 +15,13 @@ type printStepData struct {
 func createPrintRunner() api.StepRunnerFactory {
 	return api.StepRunnerFactory{
 		Type: "print",
-		Execute: func(ctx *api.Context) ([]string, error) {
+		Execute: func(ctx api.ContextInterface) ([]string, error) {
 			var data printStepData
-			if err := json.Unmarshal(ctx.Step.Data, &data); err != nil {
+			if err := json.Unmarshal(ctx.GetStep().GetData(), &data); err != nil {
 				return nil, err
 			}
 
-			data.Message = utils.ReplaceVariables(data.Message, ctx.Variables)
+			data.Message = utils.ReplaceVariables(data.Message, ctx.GetVariables())
 
 			fmt.Println(data.Message)
 			return nil, nil
