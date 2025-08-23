@@ -2,9 +2,9 @@ package automator
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/maycon-jesus/mj-cli/pkg/automator/api"
 )
@@ -58,31 +58,37 @@ func (w *Workflow) Execute() {
 		step := w.stepsToRun[len(w.stepsToRun)-1]
 		w.ctx.Step = step
 		w.ctx.Step.SetStatusRunning()
+		w.ctx.Step.RetryCount++
+
 		w.stepsToRun = w.stepsToRun[0 : len(w.stepsToRun)-1]
 		runner, ok := w.runners[step.Type]
 		if !ok {
 			panic(fmt.Sprintf("No runner registered for step type '%s' (step: %s)", step.Type, step.Name))
 		}
 
-		done := make(chan struct{})
 		var nextBlocks []string
 		var err error
-		fmt.Println(step.MaxDuration)
+
+		done := make(chan bool, 1)
 		go func() {
 			nextBlocks, err = runner.Execute(w.ctx)
-			close(done)
+			done <- true
 		}()
 
 		select {
-		case <-done:
-			if err != nil {
-				w.ctx.Step.SetStatusFailed(err)
-			}
 		case <-w.ctx.Step.Timeout():
-			w.ctx.Step.SetStatusFailed(errors.New("timeout"))
+			err = fmt.Errorf("step %s timed out", w.ctx.Step.Name)
+		case <-done:
+			// do nothing, just proceed
 		}
 
-		if w.ctx.Step.Status == "failed" {
+		if err != nil {
+			if w.ctx.Step.RetryCount < w.ctx.Step.MaxRetries {
+				w.stepsToRun = append(w.stepsToRun, step)
+				time.Sleep(time.Duration(w.ctx.Step.RetryInterval) * time.Second)
+				continue
+			}
+			w.ctx.Step.SetStatusFailed(err)
 			w.stepsRunned = append(w.stepsRunned, step)
 			break
 		}

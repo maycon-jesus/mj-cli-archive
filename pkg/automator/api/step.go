@@ -10,7 +10,7 @@ type StepInterface interface {
 	GetType() string
 	GetData() json.RawMessage
 	GetSaveData() map[string]string
-	Timeout() <-chan bool
+	Timeout() <-chan time.Time
 	SetStatusPending()
 	SetStatusRunning()
 	SetStatusSuccess()
@@ -21,13 +21,13 @@ type StepInterface interface {
 
 // Minimal API types used by runners and automator to avoid circular imports.
 type Step struct {
-	Name        string `json:"name"`
-	Type        string `json:"type"`
-	MaxDuration int    `json:"maxDuration,omitempty"` // Timeout in seconds
-	// Retry    int               `json:"retry,omitempty"`   // Number of retries
-	// Interval int               `json:"interval,omitempty"` // Interval between retries in seconds
-	Data     json.RawMessage   `json:"data,omitempty"`
-	SaveData map[string]string `json:"saveData,omitempty"`
+	Name          string            `json:"name"`
+	Type          string            `json:"type"`
+	MaxDuration   int               `json:"maxDuration,omitempty"`   // Timeout in seconds
+	MaxRetries    int               `json:"maxRetries,omitempty"`    // Number of retries
+	RetryInterval int               `json:"retryInterval,omitempty"` // Interval between retries in seconds
+	Data          json.RawMessage   `json:"data,omitempty"`
+	SaveData      map[string]string `json:"saveData,omitempty"`
 
 	// Internal fields
 	StartTimestamp int64  `json:"startTimestamp,omitempty"`
@@ -35,6 +35,7 @@ type Step struct {
 	Status         string `json:"status,omitempty"` // pending, running, success, failed
 	Logger         Logger `json:"logger,omitempty"`
 	Error          string `json:"error,omitempty"`
+	RetryCount     int    `json:"retryCount,omitempty"`
 }
 
 func (s *Step) GetName() string {
@@ -53,16 +54,11 @@ func (s *Step) GetSaveData() map[string]string {
 	return s.SaveData
 }
 
-func (s *Step) Timeout() <-chan bool {
+func (s *Step) Timeout() <-chan time.Time {
 	if s.MaxDuration <= 0 {
 		return nil
 	}
-	timeout := make(chan bool, 1)
-	go func() {
-		time.Sleep(time.Duration(s.MaxDuration) * time.Second)
-		timeout <- true
-	}()
-	return timeout
+	return time.After(time.Duration(s.MaxDuration) * time.Second)
 }
 
 func (s *Step) SetStatusPending() {
