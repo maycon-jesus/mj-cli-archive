@@ -31,11 +31,13 @@ func NewWorkflow() *Workflow {
 		Runs: make([]*api.WorkflowRun, 0),
 	}
 	RegisterDefaultRunners(w)
+	w.SetStatusPending()
 	return w
 }
 
 func (w *Workflow) Execute() {
-	w.NewRun()
+	w.SetStatusRunning()
+	wRun := w.NewRun()
 	done := make(chan bool, 1)
 
 	go func() {
@@ -51,8 +53,23 @@ func (w *Workflow) Execute() {
 			time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
 			w.Execute()
 			return
+		} else {
+			w.SetStatusFailed(fmt.Errorf("retries limit reached"))
 		}
 	case <-done:
+		if wRun.GetStatus() != api.STATUS_FAILED {
+			fmt.Println("Workflow error")
+			if w.GetRetryCount() < w.GetMaxRetries() {
+				time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
+				w.Execute()
+				return
+			} else {
+				w.SetStatusFailed(fmt.Errorf("retries limit reached"))
+			}
+		} else if wRun.GetStatus() == api.STATUS_SUCCESS {
+			fmt.Println("Workflow completed successfully")
+			w.SetStatusSuccess()
+		}
 	}
 
 	r, _ := json.Marshal(w)
@@ -71,9 +88,9 @@ func (w *Workflow) executeWorkflow() {
 			step.SetStatusRunning()
 		}
 
-		run := step.NewRun()
-		run.GetLogger().AddLog("Starting step execution", "info")
-		run.SetStatusRunning()
+		sRun := step.NewRun()
+		sRun.GetLogger().AddLog("Starting step execution", "info")
+		sRun.SetStatusRunning()
 
 		runner, ok := w.runners[step.Type]
 		if !ok {
@@ -83,13 +100,14 @@ func (w *Workflow) executeWorkflow() {
 		nextBlocks, err := w.executeStep(wRun, runner, step)
 
 		if err != nil {
-			run.SetStatusFailed(err)
-			run.SetStatusFailed(fmt.Errorf("step %s failed: %w", step.Name, err))
+			sRun.SetStatusFailed(err)
 			if step.RetryCount < step.MaxRetries {
+				wRun.AddStepToRunStack(step)
 				time.Sleep(time.Duration(step.RetryInterval) * time.Second)
 				continue
 			}
-			step.SetStatusFailed(fmt.Errorf("retries limit reached: %w", err))
+			step.SetStatusFailed(fmt.Errorf("retries limit reached"))
+			wRun.SetStatusFailed(fmt.Errorf("step %s failed: %w", step.Name, err))
 			break
 		}
 
@@ -102,9 +120,14 @@ func (w *Workflow) executeWorkflow() {
 			}
 		}
 
-		run.SetStatusSuccess()
+		sRun.SetStatusSuccess()
 		step.SetStatusSuccess()
 	}
+
+	if wRun.GetStatus() != api.STATUS_FAILED {
+		wRun.SetStatusSuccess()
+	}
+
 }
 
 func (w *Workflow) executeStep(workflowRun *api.WorkflowRun, runner api.StepRunnerFactory, step *api.Step) ([]string, error) {
