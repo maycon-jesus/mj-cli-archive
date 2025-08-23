@@ -2,22 +2,7 @@ package api
 
 import (
 	"encoding/json"
-	"time"
 )
-
-type StepInterface interface {
-	GetName() string
-	GetType() string
-	GetData() json.RawMessage
-	GetSaveData() map[string]string
-	Timeout() <-chan time.Time
-	SetStatusPending()
-	SetStatusRunning()
-	SetStatusSuccess()
-	SetStatusFailed(error)
-	SetLogger(logger Logger)
-	GetLogger() Logger
-}
 
 // Minimal API types used by runners and automator to avoid circular imports.
 type Step struct {
@@ -61,11 +46,4 @@ func (s *Step) GetLastRun() *StepRun {
 		return nil
 	}
 	return s.Runs[len(s.Runs)-1]
-}
-
-type StepRunner func(ctx ContextInterface) ([]string, error)
-
-type StepRunnerFactory struct {
-	Type    string
-	Execute StepRunner
 }

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/maycon-jesus/mj-cli/pkg/automator/api"
-	"github.com/maycon-jesus/mj-cli/pkg/automator/utils"
 )
 
 type Workflow struct {
@@ -17,10 +16,8 @@ type Workflow struct {
 	Blocks    map[string][]api.Step `json:"blocks"`
 
 	// Internal state for execution
-	runners     map[string]api.StepRunnerFactory `json:"-"`
-	stepsToRun  []*api.Step                      `json:"-"`
-	stepsRunned []*api.Step                      `json:"-"`
-	ctx         *api.Context                     `json:"-"`
+	runners map[string]api.StepRunnerFactory `json:"-"`
+	Runs    []*api.WorkflowRun               `json:"runs,omitempty"`
 }
 
 func NewWorkflow() *Workflow {
@@ -31,19 +28,14 @@ func NewWorkflow() *Workflow {
 		runners:   make(map[string]api.StepRunnerFactory),
 
 		// Initialize internal state
-		stepsToRun:  make([]*api.Step, 0),
-		stepsRunned: make([]*api.Step, 0),
-		ctx: &api.Context{
-			Variables: make(map[string]string),
-			Step:      nil,
-		},
+		Runs: make([]*api.WorkflowRun, 0),
 	}
 	RegisterDefaultRunners(w)
 	return w
 }
 
 func (w *Workflow) Execute() {
-	w.IncrementRetryCount()
+	w.NewRun()
 	done := make(chan bool, 1)
 
 	go func() {
@@ -63,29 +55,18 @@ func (w *Workflow) Execute() {
 	case <-done:
 	}
 
-	r, _ := json.Marshal(w.stepsRunned)
+	r, _ := json.Marshal(w)
 	os.WriteFile("result.json", r, 0644)
 }
 
 func (w *Workflow) executeWorkflow() {
-	for i := len(w.Steps) - 1; i >= 0; i-- {
-		step := new(api.Step)
-		utils.DeepClone(w.Steps[i], step)
-		step.SetStatusPending()
-		step.SetLogger(api.NewLogger())
-		w.stepsToRun = append(w.stepsToRun, step)
-	}
+	wRun := w.GetLastRun()
+	wRun.SetStatusRunning()
 
-	w.ctx.Variables = make(map[string]string)
+	wRun.AddStepsToRun(w.Steps)
+	wRun.SetVariables(w.Variables)
 
-	for key, value := range w.Variables {
-		w.ctx.Variables[key] = value
-	}
-
-	for len(w.stepsToRun) > 0 {
-		step := w.stepsToRun[len(w.stepsToRun)-1]
-		w.ctx.Step = step
-
+	for step := wRun.GetNextStepToRun(); step != nil; step = wRun.GetNextStepToRun() {
 		if step.GetRetryCount() == 0 {
 			step.SetStatusRunning()
 		}
@@ -99,7 +80,7 @@ func (w *Workflow) executeWorkflow() {
 			panic(fmt.Sprintf("No runner registered for step type '%s' (step: %s)", step.Type, step.Name))
 		}
 
-		nextBlocks, err := w.executeStep(runner)
+		nextBlocks, err := w.executeStep(wRun, runner, step)
 
 		if err != nil {
 			run.SetStatusFailed(err)
@@ -109,21 +90,13 @@ func (w *Workflow) executeWorkflow() {
 				continue
 			}
 			step.SetStatusFailed(fmt.Errorf("retries limit reached: %w", err))
-			w.stepsToRun = w.stepsToRun[0 : len(w.stepsToRun)-1]
-			w.stepsRunned = append(w.stepsRunned, step)
 			break
 		}
 
 		for i := len(nextBlocks) - 1; i >= 0; i-- {
 			block := nextBlocks[i]
 			if steps, ok := w.Blocks[block]; ok {
-				for j := len(steps) - 1; j >= 0; j-- {
-					s := new(api.Step)
-					utils.DeepClone(steps[j], s)
-					s.SetStatusPending()
-					s.SetLogger(api.NewLogger())
-					w.stepsToRun = append(w.stepsToRun, s)
-				}
+				wRun.AddStepsToRun(steps)
 			} else {
 				fmt.Printf("Block %s not found in workflow blocks\n", block)
 			}
@@ -131,26 +104,38 @@ func (w *Workflow) executeWorkflow() {
 
 		run.SetStatusSuccess()
 		step.SetStatusSuccess()
-		w.stepsToRun = w.stepsToRun[0 : len(w.stepsToRun)-1]
-		w.stepsRunned = append(w.stepsRunned, step)
 	}
 }
 
-func (w *Workflow) executeStep(runner api.StepRunnerFactory) ([]string, error) {
+func (w *Workflow) executeStep(workflowRun *api.WorkflowRun, runner api.StepRunnerFactory, step *api.Step) ([]string, error) {
 	var nextBlocks []string
 	var err error
 	done := make(chan bool, 1)
 	go func() {
-		nextBlocks, err = runner.Execute(w.ctx)
+		nextBlocks, err = runner.Execute(workflowRun, step)
 		done <- true
 	}()
 
 	select {
-	case <-w.ctx.Step.Timeout():
-		err = fmt.Errorf("step %s timed out", w.ctx.Step.Name)
+	case <-step.Timeout():
+		err = fmt.Errorf("step %s timed out", step.Name)
 	case <-done:
 		// do nothing, just proceed
 	}
 
 	return nextBlocks, err
+}
+
+func (w *Workflow) NewRun() *api.WorkflowRun {
+	w.IncrementRetryCount()
+	run := api.NewWorkflowRun()
+	w.Runs = append(w.Runs, run)
+	return run
+}
+
+func (w *Workflow) GetLastRun() *api.WorkflowRun {
+	if len(w.Runs) == 0 {
+		return nil
+	}
+	return w.Runs[len(w.Runs)-1]
 }

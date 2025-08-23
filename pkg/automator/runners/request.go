@@ -20,9 +20,9 @@ type requestStepData struct {
 func createRequestRunner() api.StepRunnerFactory {
 	return api.StepRunnerFactory{
 		Type: "request",
-		Execute: func(ctx api.ContextInterface) ([]string, error) {
+		Execute: func(w api.WorkflowInterface, step api.StepInterface) ([]string, error) {
 			var data requestStepData
-			if err := json.Unmarshal(ctx.GetStep().GetData(), &data); err != nil {
+			if err := json.Unmarshal(step.GetData(), &data); err != nil {
 				return nil, err
 			}
 

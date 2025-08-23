@@ -16,13 +16,13 @@ type waitStepData struct {
 func createWaitRunner() api.StepRunnerFactory {
 	return api.StepRunnerFactory{
 		Type: "wait",
-		Execute: func(ctx api.ContextInterface) ([]string, error) {
+		Execute: func(w api.WorkflowInterface, step api.StepInterface) ([]string, error) {
 			var data waitStepData
-			if err := json.Unmarshal(ctx.GetStep().GetData(), &data); err != nil {
+			if err := json.Unmarshal(step.GetData(), &data); err != nil {
 				return nil, err
 			}
 
-			data.Duration = utils.ReplaceVariables(data.Duration, ctx.GetVariables())
+			data.Duration = utils.ReplaceVariables(data.Duration, w.GetVariables())
 			duration, err := strconv.Atoi(data.Duration)
 			if err != nil {
 				return nil, err
