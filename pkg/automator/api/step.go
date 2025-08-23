@@ -47,12 +47,7 @@ func (s *Step) GetSaveData() map[string]string {
 
 func (s *Step) NewRun() *StepRun {
 	s.IncrementRetryCount()
-	run := &StepRun{
-		ExecutableBase: ExecutableBase{
-			Status: STATUS_PENDING,
-			Logger: NewLogger(),
-		},
-	}
+	run := newStepRun()
 	s.Runs = append(s.Runs, run)
 	return run
 }
