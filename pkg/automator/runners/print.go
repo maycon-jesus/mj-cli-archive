@@ -16,6 +16,8 @@ func createPrintRunner() api.StepRunnerFactory {
 	return api.StepRunnerFactory{
 		Type: "print",
 		Execute: func(ctx api.ContextInterface) ([]string, error) {
+			logger := ctx.GetStep().GetLogger()
+			logger.AddLog("Executing print step", "info")
 			var data printStepData
 			if err := json.Unmarshal(ctx.GetStep().GetData(), &data); err != nil {
 				return nil, err
@@ -24,6 +26,7 @@ func createPrintRunner() api.StepRunnerFactory {
 			data.Message = utils.ReplaceVariables(data.Message, ctx.GetVariables())
 
 			fmt.Println(data.Message)
+			logger.AddLog("Print step executed successfully", "info")
 			return nil, nil
 		},
 	}

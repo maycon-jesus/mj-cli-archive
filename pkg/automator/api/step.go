@@ -21,21 +21,12 @@ type StepInterface interface {
 
 // Minimal API types used by runners and automator to avoid circular imports.
 type Step struct {
-	Name          string            `json:"name"`
-	Type          string            `json:"type"`
-	MaxDuration   int               `json:"maxDuration,omitempty"`   // Timeout in seconds
-	MaxRetries    int               `json:"maxRetries,omitempty"`    // Number of retries
-	RetryInterval int               `json:"retryInterval,omitempty"` // Interval between retries in seconds
-	Data          json.RawMessage   `json:"data,omitempty"`
-	SaveData      map[string]string `json:"saveData,omitempty"`
-
-	// Internal fields
-	StartTimestamp int64  `json:"startTimestamp,omitempty"`
-	EndTimestamp   int64  `json:"endTimestamp,omitempty"`
-	Status         string `json:"status,omitempty"` // pending, running, success, failed
-	Logger         Logger `json:"logger,omitempty"`
-	Error          string `json:"error,omitempty"`
-	RetryCount     int    `json:"retryCount,omitempty"`
+	Executable
+	Name     string            `json:"name"`
+	Type     string            `json:"type"`
+	Data     json.RawMessage   `json:"data,omitempty"`
+	SaveData map[string]string `json:"saveData,omitempty"`
+	Runs     []*StepRun        `json:"runs,omitempty"`
 }
 
 func (s *Step) GetName() string {
@@ -54,39 +45,27 @@ func (s *Step) GetSaveData() map[string]string {
 	return s.SaveData
 }
 
-func (s *Step) Timeout() <-chan time.Time {
-	if s.MaxDuration <= 0 {
+func (s *Step) NewRun() *StepRun {
+	s.IncrementRetryCount()
+	run := &StepRun{
+		ExecutableBase: ExecutableBase{
+			Status: STATUS_PENDING,
+			Logger: NewLogger(),
+		},
+	}
+	s.Runs = append(s.Runs, run)
+	return run
+}
+
+func (s *Step) GetRuns() []*StepRun {
+	return s.Runs
+}
+
+func (s *Step) GetLastRun() *StepRun {
+	if len(s.Runs) == 0 {
 		return nil
 	}
-	return time.After(time.Duration(s.MaxDuration) * time.Second)
-}
-
-func (s *Step) SetStatusPending() {
-	s.Status = "pending"
-}
-
-func (s *Step) SetStatusRunning() {
-	s.Status = "running"
-	s.StartTimestamp = time.Now().Unix()
-}
-
-func (s *Step) SetStatusSuccess() {
-	s.Status = "success"
-	s.EndTimestamp = time.Now().Unix()
-}
-
-func (s *Step) SetStatusFailed(err error) {
-	s.Status = "failed"
-	s.Error = err.Error()
-	s.EndTimestamp = time.Now().Unix()
-}
-
-func (s *Step) SetLogger(logger Logger) {
-	s.Logger = logger
-}
-
-func (s *Step) GetLogger() Logger {
-	return s.Logger
+	return s.Runs[len(s.Runs)-1]
 }
 
 type StepRunner func(ctx ContextInterface) ([]string, error)
