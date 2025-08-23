@@ -50,6 +50,7 @@ func (w *Workflow) Execute() {
 	case <-w.Timeout():
 		fmt.Println("Workflow timed out")
 		if w.GetRetryCount() < w.GetMaxRetries() {
+			w.SetStatusFailed(fmt.Errorf("workflow timed out"))
 			time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
 			w.Execute()
 			return
