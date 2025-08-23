@@ -33,7 +33,7 @@ type Step struct {
 	StartTimestamp int64  `json:"startTimestamp,omitempty"`
 	EndTimestamp   int64  `json:"endTimestamp,omitempty"`
 	Status         string `json:"status,omitempty"` // pending, running, success, failed
-	Logger         Logger `json:"logs,omitempty"`
+	Logger         Logger `json:"logger,omitempty"`
 	Error          string `json:"error,omitempty"`
 }
 
