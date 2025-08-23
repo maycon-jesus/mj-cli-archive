@@ -12,7 +12,7 @@ func newStepRun() *StepRun {
 	return &StepRun{
 		ExecutableBase: ExecutableBase{
 			Status: STATUS_PENDING,
-			// Logger: NewLogger(),
+			Logger: NewLogger(),
 		},
 	}
 }
