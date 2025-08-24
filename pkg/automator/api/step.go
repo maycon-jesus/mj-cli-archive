@@ -4,18 +4,22 @@ import (
 	"encoding/json"
 )
 
-// Step represents a single executable step in an automation workflow.
-// It contains metadata about the step, its execution data, expected outcomes,
-// and a history of previous runs. The step can be of various types (e.g., HTTP request,
-// database query, etc.) with type-specific data stored in the Data field.
+// Step represents a single step in the automation workflow.
+// It contains information about the executable to run, its name, type,
+// optional data payload, data to be saved after execution, expected
+// result, a list of runs, and whether failures should be treated
+// as soft failures.
 //
 // Fields:
-//   - Name: Human-readable identifier for the step
-//   - Type: The type of step (e.g., "http", "db", "script")
-//   - Data: Raw JSON data containing step-specific configuration
-//   - SaveData: Key-value pairs to persist data between steps in a workflow
-//   - Expected: Raw JSON data defining expected results for validation
-//   - Runs: History of previous executions of this step
+//
+//	Executable: embedded struct providing execution details.
+//	Name: a human‑readable identifier for the step.
+//	Type: the category or kind of step (e.g., "http", "shell").
+//	Data: optional JSON payload specific to the step type.
+//	SaveData: key/value pairs to persist after the step completes.
+//	Expected: JSON describing the expected outcome for validation.
+//	Runs: slice of StepRun instances representing individual executions.
+//	SoftFail: if true, a failure in this step does not abort the entire workflow.
 type Step struct {
 	Executable
 	Name     string            `json:"name"`
@@ -24,6 +28,7 @@ type Step struct {
 	SaveData map[string]string `json:"saveData,omitempty"`
 	Expected json.RawMessage   `json:"expected,omitempty"`
 	Runs     []*StepRun        `json:"runs,omitempty"`
+	SoftFail bool              `json:"softFail,omitempty"`
 }
 
 // GetName returns the name of the step.
@@ -81,4 +86,10 @@ func (s *Step) GetLastRun() *StepRun {
 		return nil
 	}
 	return s.Runs[len(s.Runs)-1]
+}
+
+// GetSoftFail returns true if the step is marked as a soft fail,
+// indicating that a failure in this step should not abort the entire process.
+func (s *Step) GetSoftFail() bool {
+	return s.SoftFail
 }

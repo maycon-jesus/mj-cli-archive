@@ -2,6 +2,7 @@ package automator
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -96,6 +97,7 @@ func (w *Workflow) executeWorkflow(wRun *api.WorkflowRun) {
 		}
 
 		nextBlocks, err := w.executeStep(wRun, runner, step)
+		softFail := step.GetSoftFail()
 
 		if err != nil {
 			sRun.SetStatusFailed(err)
@@ -106,8 +108,11 @@ func (w *Workflow) executeWorkflow(wRun *api.WorkflowRun) {
 				continue
 			}
 			step.SetStatusFailed(err)
-			wRun.SetStatusFailed(err)
-			return
+			if softFail {
+				continue
+			} else {
+				break
+			}
 		}
 
 		for i := len(nextBlocks) - 1; i >= 0; i-- {
@@ -123,7 +128,17 @@ func (w *Workflow) executeWorkflow(wRun *api.WorkflowRun) {
 		step.SetStatusSuccess()
 	}
 
-	if wRun.GetStatus() != api.STATUS_FAILED {
+	someError := ""
+	for _, step := range wRun.GetStepsRunned() {
+		if step.GetStatus() == api.STATUS_FAILED {
+			someError = step.GetError()
+			break
+		}
+	}
+
+	if someError != "" {
+		wRun.SetStatusFailed(errors.New(someError))
+	} else {
 		wRun.SetStatusSuccess()
 	}
 }
