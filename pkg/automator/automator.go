@@ -38,53 +38,46 @@ func NewWorkflow() *Workflow {
 func (w *Workflow) Execute() {
 	w.SetStatusRunning()
 	wRun := w.NewRun()
-	done := make(chan bool, 1)
+	done := make(chan bool)
 
 	go func() {
 		defer close(done)
-		w.executeWorkflow()
-		done <- true
+		w.executeWorkflow(wRun)
 	}()
 
 	select {
 	case <-w.Timeout():
-		fmt.Println("Workflow timed out")
+		wRun.SetStatusFailed(fmt.Errorf("workflow timed out"))
+	case <-done:
+		// executeWorkflow has finished, status is set inside it.
+	}
+
+	if wRun.GetStatus() == api.STATUS_SUCCESS {
+		w.SetStatusSuccess()
+	} else {
 		if w.GetRetryCount() < w.GetMaxRetries() {
-			w.SetStatusFailed(fmt.Errorf("workflow timed out"))
 			time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
 			w.Execute()
-			return
 		} else {
-			w.SetStatusFailed(fmt.Errorf("retries limit reached"))
-		}
-	case <-done:
-		if wRun.GetStatus() != api.STATUS_FAILED {
-			fmt.Println("Workflow error")
-			if w.GetRetryCount() < w.GetMaxRetries() {
-				time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
-				w.Execute()
-				return
-			} else {
-				w.SetStatusFailed(fmt.Errorf("retries limit reached"))
-			}
-		} else if wRun.GetStatus() == api.STATUS_SUCCESS {
-			fmt.Println("Workflow completed successfully")
-			w.SetStatusSuccess()
+			w.SetStatusFailed(fmt.Errorf("retries limit reached for workflow"))
 		}
 	}
 
-	r, _ := json.Marshal(w)
+	r, _ := json.MarshalIndent(w, "", "  ")
 	os.WriteFile("result.json", r, 0644)
 }
 
-func (w *Workflow) executeWorkflow() {
-	wRun := w.GetLastRun()
+func (w *Workflow) executeWorkflow(wRun *api.WorkflowRun) {
 	wRun.SetStatusRunning()
-
 	wRun.AddStepsToRun(w.Steps)
 	wRun.SetVariables(w.Variables)
 
-	for step := wRun.GetNextStepToRun(); step != nil; step = wRun.GetNextStepToRun() {
+	for {
+		step := wRun.GetNextStepToRun()
+		if step == nil {
+			break // No more steps
+		}
+
 		if step.GetRetryCount() == 0 {
 			step.SetStatusRunning()
 		}
@@ -95,29 +88,34 @@ func (w *Workflow) executeWorkflow() {
 
 		runner, ok := w.runners[step.Type]
 		if !ok {
-			panic(fmt.Sprintf("No runner registered for step type '%s' (step: %s)", step.Type, step.Name))
+			err := fmt.Errorf("no runner registered for step type '%s' (step: %s)", step.Type, step.Name)
+			sRun.SetStatusFailed(err)
+			step.SetStatusFailed(err)
+			wRun.SetStatusFailed(err)
+			return
 		}
 
 		nextBlocks, err := w.executeStep(wRun, runner, step)
 
 		if err != nil {
 			sRun.SetStatusFailed(err)
-			if step.RetryCount < step.MaxRetries {
+			if step.GetRetryCount() < step.GetMaxRetries() {
+				step.IncrementRetryCount()
 				wRun.AddStepToRunStack(step)
-				time.Sleep(time.Duration(step.RetryInterval) * time.Second)
+				time.Sleep(time.Duration(step.GetRetryInterval()) * time.Second)
 				continue
 			}
-			step.SetStatusFailed(fmt.Errorf("retries limit reached"))
-			wRun.SetStatusFailed(fmt.Errorf("step %s failed: %w", step.Name, err))
-			break
+			step.SetStatusFailed(err)
+			wRun.SetStatusFailed(err)
+			return
 		}
 
 		for i := len(nextBlocks) - 1; i >= 0; i-- {
-			block := nextBlocks[i]
-			if steps, ok := w.Blocks[block]; ok {
+			blockName := nextBlocks[i]
+			if steps, ok := w.Blocks[blockName]; ok {
 				wRun.AddStepsToRun(steps)
 			} else {
-				fmt.Printf("Block %s not found in workflow blocks\n", block)
+				fmt.Printf("Block %s not found in workflow blocks\n", blockName)
 			}
 		}
 
@@ -128,26 +126,27 @@ func (w *Workflow) executeWorkflow() {
 	if wRun.GetStatus() != api.STATUS_FAILED {
 		wRun.SetStatusSuccess()
 	}
+}
 
+type stepResult struct {
+	nextBlocks []string
+	err        error
 }
 
 func (w *Workflow) executeStep(workflowRun *api.WorkflowRun, runner api.StepRunnerFactory, step *api.Step) ([]string, error) {
-	var nextBlocks []string
-	var err error
-	done := make(chan bool, 1)
+	resultChan := make(chan stepResult, 1)
+
 	go func() {
-		nextBlocks, err = runner.Execute(workflowRun, step)
-		done <- true
+		nextBlocks, err := runner.Execute(workflowRun, step)
+		resultChan <- stepResult{nextBlocks: nextBlocks, err: err}
 	}()
 
 	select {
 	case <-step.Timeout():
-		err = fmt.Errorf("step %s timed out", step.Name)
-	case <-done:
-		// do nothing, just proceed
+		return nil, fmt.Errorf("step %s timed out", step.Name)
+	case result := <-resultChan:
+		return result.nextBlocks, result.err
 	}
-
-	return nextBlocks, err
 }
 
 func (w *Workflow) NewRun() *api.WorkflowRun {
