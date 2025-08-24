@@ -7,6 +7,7 @@ type StepInterface interface {
 	GetType() string
 	GetData() json.RawMessage
 	GetSaveData() map[string]string
+	GetExpected() json.RawMessage
 	GetLogger() Logger
 }
 

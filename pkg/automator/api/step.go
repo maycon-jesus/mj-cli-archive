@@ -11,6 +11,7 @@ type Step struct {
 	Type     string            `json:"type"`
 	Data     json.RawMessage   `json:"data,omitempty"`
 	SaveData map[string]string `json:"saveData,omitempty"`
+	Expected json.RawMessage   `json:"expected,omitempty"`
 	Runs     []*StepRun        `json:"runs,omitempty"`
 }
 
@@ -28,6 +29,10 @@ func (s *Step) GetData() json.RawMessage {
 
 func (s *Step) GetSaveData() map[string]string {
 	return s.SaveData
+}
+
+func (s *Step) GetExpected() json.RawMessage {
+	return s.Expected
 }
 
 func (s *Step) NewRun() *StepRun {
