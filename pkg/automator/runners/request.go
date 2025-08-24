@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 
 	"github.com/maycon-jesus/mj-cli/pkg/automator/api"
@@ -15,6 +14,10 @@ type requestStepData struct {
 	Method  string            `json:"method"`
 	Headers map[string]string `json:"headers,omitempty"`
 	Body    json.RawMessage   `json:"body,omitempty"`
+}
+
+type requestStepExpected struct {
+	StatusCode int `json:"statusCode"`
 }
 
 func createRequestRunner() api.StepRunnerFactory {
@@ -42,9 +45,23 @@ func createRequestRunner() api.StepRunnerFactory {
 			}
 			defer resp.Body.Close()
 
-			a, _ := io.ReadAll(resp.Body)
-			fmt.Println("Response:", string(a))
-			fmt.Println("Status:", resp.StatusCode)
+			// a, _ := io.ReadAll(resp.Body)
+			// fmt.Println("Response:", string(a))
+			// fmt.Println("Status:", resp.StatusCode)
+
+			var expected requestStepExpected
+			if step.GetExpected() == nil {
+				// No expectations to validate
+				return nil, nil
+			}
+
+			if err := json.Unmarshal(step.GetExpected(), &expected); err != nil {
+				return nil, err
+			}
+
+			if resp.StatusCode != expected.StatusCode {
+				return nil, fmt.Errorf("expected status code %d, got %d", expected.StatusCode, resp.StatusCode)
+			}
 
 			return nil, nil
 		},
