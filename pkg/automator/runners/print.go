@@ -37,5 +37,6 @@ func DefaultRunners() []api.StepRunnerFactory {
 		createPrintRunner(),
 		createWaitRunner(),
 		createRequestRunner(),
+		createConditionRunner(),
 	}
 }
