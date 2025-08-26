@@ -12,6 +12,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// Package automator provides CLI support to execute automator workflows.
+// It wires Cobra commands that read workflow JSON files, execute them, and
+// write execution results to an output file.
+
+// newRunAutomatorCmd creates the 'run' Cobra command used to execute automator
+// workflows from a JSON file. It registers flags and validation hooks, and
+// returns the constructed command ready to be attached to the root command.
 func newRunAutomatorCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "run <workflow-file>",
@@ -25,6 +32,10 @@ func newRunAutomatorCmd() *cobra.Command {
 	return cmd
 }
 
+// validateAutomatorArgs checks the command arguments for the 'run' command.
+// It returns an error when no workflow path is provided, when an argument is
+// empty, when the file cannot be stat'ed, or when the file does not end with
+// the '.json' extension.
 func validateAutomatorArgs(cmd *cobra.Command, args []string) error {
 	if len(args) < 1 {
 		return errors.New("workflow file path is required")
@@ -45,6 +56,9 @@ func validateAutomatorArgs(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
+// validateAutomatorFlagOutput validates the output flag provided to the
+// 'run' command. It ensures the flag exists, is not empty, and points to a
+// file whose name ends with '.json'.
 func validateAutomatorFlagOutput(cmd *cobra.Command, args []string) error {
 	output, err := cmd.Flags().GetString("output")
 	if err != nil {
@@ -59,6 +73,10 @@ func validateAutomatorFlagOutput(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
+// runAutomator executes the workflows described by each provided file path.
+// For each workflow file it reads the JSON, unmarshals into an automator.Workflow,
+// runs the workflow, marshals the resulting workflow state to JSON, and writes
+// the output to the path provided by the 'output' flag.
 func runAutomator(cmd *cobra.Command, args []string) error {
 	for _, filePath := range args {
 		workflow := automator.NewWorkflow()
