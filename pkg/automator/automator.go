@@ -1,10 +1,8 @@
 package automator
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/maycon-jesus/mj-cli/pkg/automator/api"
@@ -63,9 +61,6 @@ func (w *Workflow) Execute() {
 			w.SetStatusFailed(fmt.Errorf("retries limit reached for workflow"))
 		}
 	}
-
-	r, _ := json.MarshalIndent(w, "", "  ")
-	os.WriteFile("result.json", r, 0644)
 }
 
 func (w *Workflow) executeWorkflow(wRun *api.WorkflowRun) {
