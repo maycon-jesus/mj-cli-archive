@@ -1,6 +1,7 @@
 package root
 
 import (
+	"github.com/maycon-jesus/mj-cli/internal/cli/automator"
 	"github.com/maycon-jesus/mj-cli/internal/cli/bookmark"
 	"github.com/maycon-jesus/mj-cli/internal/cli/snippets"
 	"github.com/maycon-jesus/mj-cli/internal/cli/uuid"
@@ -26,6 +27,7 @@ func NewRootCmd() *cobra.Command {
 	cmd.AddCommand(snippets.NewSnippetsCmd())
 	cmd.AddCommand(uuid.NewUuidCmd())
 	cmd.AddCommand(bookmark.NewBookmarkCmd())
+	cmd.AddCommand(automator.NewAutomatorCmd())
 
 	return cmd
 }
