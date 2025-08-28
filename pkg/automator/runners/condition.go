@@ -93,7 +93,6 @@ func createConditionRunner() api.StepRunnerFactory {
 			if err := json.Unmarshal(step.GetData(), &data); err != nil {
 				return nil, err
 			}
-
 			conditionMet, err := evaluateCondition(data.Condition, w.GetVariables())
 			if err != nil {
 				logger.AddLog(fmt.Sprintf("Error evaluating condition: %v", err), "error")

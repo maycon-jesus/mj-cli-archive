@@ -85,7 +85,7 @@ func runAutomator(cmd *cobra.Command, args []string) error {
 			return err
 		}
 
-		json.Unmarshal(workflowFile, &workflow)
+		workflow.ReadFromJson(workflowFile)
 		workflow.Execute()
 
 		resultJson, _ := json.MarshalIndent(workflow, "", "  ")

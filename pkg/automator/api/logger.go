@@ -2,28 +2,23 @@ package api
 
 import "time"
 
-type Logger interface {
-	AddLog(message, level string)
-	GetLogs() []log
-}
-
 type log struct {
 	Message   string `json:"message"`
 	Level     string `json:"level"`
 	Timestamp string `json:"timestamp"`
 }
 
-type logger struct {
+type Logger struct {
 	Logs []log `json:"logs"`
 }
 
-func NewLogger() Logger {
-	return &logger{
+func newLogger() *Logger {
+	return &Logger{
 		Logs: make([]log, 0),
 	}
 }
 
-func (l *logger) AddLog(message, level string) {
+func (l *Logger) AddLog(message, level string) {
 	log := log{
 		Message:   message,
 		Level:     level,
@@ -32,6 +27,6 @@ func (l *logger) AddLog(message, level string) {
 	l.Logs = append(l.Logs, log)
 }
 
-func (l *logger) GetLogs() []log {
+func (l *Logger) GetLogs() []log {
 	return l.Logs
 }
