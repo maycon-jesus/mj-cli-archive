@@ -19,6 +19,7 @@ func (s *ScenarioRun) popStepToRun() *Step {
 	}
 	step := s.StepsToRun[len(s.StepsToRun)-1]
 	s.StepsToRun = s.StepsToRun[:len(s.StepsToRun)-1]
+	s.addStepToRunned(step)
 	return step
 }
 

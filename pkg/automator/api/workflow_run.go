@@ -59,14 +59,7 @@ func (w *WorkflowRun) popScenarioToRun() *Scenario {
 	}
 	scenario := w.ScenariosToRun[len(w.ScenariosToRun)-1]
 	w.ScenariosToRun = w.ScenariosToRun[:len(w.ScenariosToRun)-1]
-	return scenario
-}
-
-func (w *WorkflowRun) getNextScenarioToRun() *Scenario {
-	scenario := w.popScenarioToRun()
-	if scenario == nil {
-		return nil
-	}
+	w.addScenarioToRunned(scenario)
 	return scenario
 }
 

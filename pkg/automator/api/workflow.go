@@ -3,123 +3,171 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 )
 
 type Workflow struct {
 	Executable[WorkflowRun]
-	Variables map[string]string
-	Scenarios []*Scenario
-	Blocks    map[string][]Step
+	ExecutableSoftFail
+	Variables map[string]string `json:"variables"`
+	Scenarios []*Scenario       `json:"scenarios"`
+	Blocks    map[string][]Step `json:"blocks"`
 
 	// Internal state for execution
-	Runners map[string]StepRunnerFactory
+	Runners map[string]StepRunnerFactory `json:"-"`
 }
 
 func (w *Workflow) Execute() {
-	w.Start()
-	wRun, err := w.newRun()
-	if err != nil {
-		w.Finish(false, err)
+	for {
+		w.Start()
+		wRun, err := w.newRun()
+		if err != nil {
+			if w.GetRetryCount() < w.GetMaxRetries() {
+				time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
+				continue
+			} else {
+				w.Finish(false, err)
+				if w.GetSoftFail() {
+					// Log the error but continue execution (though this is the top level)
+					if w.GetLogger() != nil {
+						w.GetLogger().AddLog("Workflow failed but continuing due to softfail: "+err.Error(), "warning")
+					}
+					return
+				}
+				return
+			}
+		}
+		wRun.Start()
+
+		for wRun.hasScenariosToRun() {
+			scenario := wRun.popScenarioToRun()
+			if scenario == nil {
+				break
+			}
+			err := w.executeScenario(scenario)
+			if err != nil {
+				wRun.Finish(false, err)
+				if w.GetRetryCount() < w.GetMaxRetries() {
+					time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
+					break // break inner loop to retry workflow
+				} else {
+					w.Finish(false, err)
+					if w.GetSoftFail() {
+						// Log the error but continue execution (though this is the top level)
+						if w.GetLogger() != nil {
+							w.GetLogger().AddLog("Workflow failed but continuing due to softfail: "+err.Error(), "warning")
+						}
+						return
+					}
+					return
+				}
+			}
+		}
+
+		wRun.Finish(true, nil)
+		w.Finish(true, nil)
 		return
 	}
-	wRun.Start()
-
-	for wRun.hasScenariosToRun() {
-		scenario := wRun.popScenarioToRun()
-		if scenario == nil {
-			break
-		}
-		err := w.executeScenario(scenario)
-		if err != nil {
-			wRun.Finish(false, err)
-			w.Finish(false, err)
-			return
-		}
-	}
-
-	wRun.Finish(true, nil)
-	w.Finish(true, nil)
-	// done := make(chan bool, 1)
-
-	// go func() {
-	// 	defer close(done)
-	// 	wRun.SetStatusRunning()
-	// 	err := w.executeWorkflow(wRun)
-	// 	if err != nil {
-	// 		wRun.SetStatusFailed(err)
-	// 	} else {
-	// 		wRun.SetStatusSuccess()
-	// 	}
-	// 	done <- true
-	// }()
-
-	// select {
-	// case <-w.Timeout():
-	// 	wRun.SetStatusFailed(fmt.Errorf("workflow timed out"))
-	// case <-done:
-	// 	// executeWorkflow has finished, status is set inside it.
-	// }
-
-	// if wRun.GetStatus() == api.STATUS_SUCCESS {
-	// 	w.SetStatusSuccess()
-	// } else {
-	// 	if w.GetRetryCount() < w.GetMaxRetries() {
-	// 		time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
-	// 		w.Execute()
-	// 	} else {
-	// 		w.SetStatusFailed(fmt.Errorf("retries limit reached for workflow"))
-	// 	}
-	// }
 }
 
 func (w *Workflow) executeScenario(scenario *Scenario) error {
-	scenario.Start()
+	for {
+		scenario.Start()
 
-	sRun, err := scenario.NewRun()
-	if err != nil {
-		scenario.Finish(false, err)
-		return err
-	}
-	sRun.Start()
-
-	for sRun.hasStepsToRun() {
-		step := sRun.popStepToRun()
-		if step == nil {
-			break
-		}
-		err := w.executeStep(step)
+		sRun, err := scenario.NewRun()
 		if err != nil {
-			sRun.Finish(false, err)
-			scenario.Finish(false, err)
-			return err
+			if scenario.GetRetryCount() < scenario.GetMaxRetries() {
+				time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
+				continue
+			} else {
+				scenario.Finish(false, err)
+				if scenario.GetSoftFail() {
+					// Log the error but continue execution
+					if scenario.GetLogger() != nil {
+						scenario.GetLogger().AddLog("Scenario failed but continuing due to softfail: "+err.Error(), "warning")
+					}
+					return nil
+				}
+				return err
+			}
 		}
-	}
+		sRun.Start()
 
-	sRun.Finish(true, nil)
-	scenario.Finish(true, nil)
-	return nil
+		for sRun.hasStepsToRun() {
+			step := sRun.popStepToRun()
+			if step == nil {
+				break
+			}
+			err := w.executeStep(step)
+			if err != nil {
+				sRun.Finish(false, err)
+				if scenario.GetRetryCount() < scenario.GetMaxRetries() {
+					time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
+					break // break inner loop to retry scenario
+				} else {
+					scenario.Finish(false, err)
+					if scenario.GetSoftFail() {
+						// Log the error but continue execution
+						if scenario.GetLogger() != nil {
+							scenario.GetLogger().AddLog("Scenario failed but continuing due to softfail: "+err.Error(), "warning")
+						}
+						return nil
+					}
+					return err
+				}
+			}
+		}
+
+		sRun.Finish(true, nil)
+		scenario.Finish(true, nil)
+		return nil
+	}
 }
 
 func (w *Workflow) executeStep(step *Step) error {
 	step.Start()
-	stepRun := step.NewRun()
-	stepRun.Start()
 
 	runner, ok := w.Runners[step.Type]
 	if !ok {
 		err := fmt.Errorf("no runner found for step type: %s", step.Type)
-		stepRun.Finish(false, err)
 		step.Finish(false, err)
-	}
-	_, err := runner.Execute(w, step)
-	if err != nil {
-		stepRun.Finish(false, err)
-		step.Finish(false, err)
+		if step.GetSoftFail() {
+			// Log the error but continue execution
+			if step.GetLogger() != nil {
+				step.GetLogger().AddLog("Step failed but continuing due to softfail: "+err.Error(), "warning")
+			}
+			return nil
+		}
+		return err
 	}
 
-	stepRun.Finish(true, nil)
-	step.Finish(true, nil)
-	return nil
+	for {
+		stepRun := step.NewRun()
+		stepRun.Start()
+
+		_, err := runner.Execute(w, step)
+		if err != nil {
+			stepRun.Finish(false, err)
+			if step.GetRetryCount() < step.GetMaxRetries() {
+				time.Sleep(time.Duration(step.GetRetryInterval()) * time.Second)
+				continue
+			} else {
+				step.Finish(false, err)
+				if step.GetSoftFail() {
+					// Log the error but continue execution
+					if step.GetLogger() != nil {
+						step.GetLogger().AddLog("Step failed but continuing due to softfail: "+err.Error(), "warning")
+					}
+					return nil
+				}
+				return err
+			}
+		} else {
+			stepRun.Finish(true, nil)
+			step.Finish(true, nil)
+			return nil
+		}
+	}
 }
 
 func (w *Workflow) newRun() (*WorkflowRun, error) {
