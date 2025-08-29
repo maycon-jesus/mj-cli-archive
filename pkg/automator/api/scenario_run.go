@@ -17,14 +17,14 @@ func (s *ScenarioRun) popStepToRun() *Step {
 	if !s.hasStepsToRun() {
 		return nil
 	}
-	step := s.StepsToRun[len(s.StepsToRun)-1]
-	s.StepsToRun = s.StepsToRun[:len(s.StepsToRun)-1]
+	step := s.StepsToRun[0]
+	s.StepsToRun = s.StepsToRun[1:len(s.StepsToRun)]
 	s.addStepToRunned(step)
 	return step
 }
 
 func (s *ScenarioRun) addStepToRun(step *Step) {
-	s.StepsToRun = append(s.StepsToRun, step)
+	s.StepsToRun = append([]*Step{step}, s.StepsToRun...)
 }
 
 func (s *ScenarioRun) addStepsToRun(steps []*Step) {

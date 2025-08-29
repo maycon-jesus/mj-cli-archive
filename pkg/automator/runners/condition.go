@@ -106,7 +106,12 @@ func createConditionRunner() api.StepRunnerFactory {
 			}
 
 			logger.AddLog("Condition step executed successfully", "info")
-			return nil, nil
+
+			if conditionMet {
+				return data.Then, nil
+			} else {
+				return data.Else, nil
+			}
 		},
 	}
 }

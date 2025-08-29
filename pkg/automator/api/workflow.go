@@ -4,14 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
+
+	"github.com/maycon-jesus/mj-cli/pkg/automator/utils"
 )
 
 type Workflow struct {
 	Executable[WorkflowRun]
 	ExecutableSoftFail
-	Variables map[string]string `json:"variables"`
-	Scenarios []*Scenario       `json:"scenarios"`
-	Blocks    map[string][]Step `json:"blocks"`
+	Variables map[string]string  `json:"variables"`
+	Scenarios []*Scenario        `json:"scenarios"`
+	Blocks    map[string][]*Step `json:"blocks"`
 
 	// Internal state for execution
 	Runners map[string]StepRunnerFactory `json:"-"`
@@ -98,7 +100,7 @@ func (w *Workflow) executeScenario(scenario *Scenario) error {
 			if step == nil {
 				break
 			}
-			err := w.executeStep(step)
+			err := w.executeStep(scenario, step)
 			if err != nil {
 				sRun.Finish(false, err)
 				if scenario.GetRetryCount() < scenario.GetMaxRetries() {
@@ -124,7 +126,7 @@ func (w *Workflow) executeScenario(scenario *Scenario) error {
 	}
 }
 
-func (w *Workflow) executeStep(step *Step) error {
+func (w *Workflow) executeStep(scenario *Scenario, step *Step) error {
 	step.Start()
 
 	runner, ok := w.Runners[step.Type]
@@ -145,7 +147,8 @@ func (w *Workflow) executeStep(step *Step) error {
 		stepRun := step.NewRun()
 		stepRun.Start()
 
-		_, err := runner.Execute(w, step)
+		blocks, err := runner.Execute(w, step)
+
 		if err != nil {
 			stepRun.Finish(false, err)
 			if step.GetRetryCount() < step.GetMaxRetries() {
@@ -163,6 +166,40 @@ func (w *Workflow) executeStep(step *Step) error {
 				return err
 			}
 		} else {
+			if len(blocks) > 0 {
+				for i := len(blocks) - 1; i >= 0; i-- {
+					blockName := blocks[i]
+					block, exists := w.Blocks[blockName]
+					if !exists {
+						err := fmt.Errorf("no block found with name: %s", blockName)
+						stepRun.Finish(false, err)
+						if step.GetSoftFail() {
+							// Log the error but continue execution
+							if step.GetLogger() != nil {
+								step.GetLogger().AddLog("Step failed but continuing due to softfail: "+err.Error(), "warning")
+							}
+							return nil
+						}
+						return err
+					}
+
+					steps := make([]*Step, len(block))
+					err := utils.DeepCloneSlice(block, &steps)
+					if err != nil {
+						stepRun.Finish(false, err)
+						if step.GetSoftFail() {
+							// Log the error but continue execution
+							if step.GetLogger() != nil {
+								step.GetLogger().AddLog("Step failed but continuing due to softfail: "+err.Error(), "warning")
+							}
+							return nil
+						}
+						return err
+					}
+					scenario.GetLastRun().addStepsToRun(steps)
+				}
+			}
+
 			stepRun.Finish(true, nil)
 			step.Finish(true, nil)
 			return nil
@@ -193,7 +230,7 @@ func NewWorkflow() *Workflow {
 		Executable: NewExecutable[WorkflowRun](),
 		Variables:  make(map[string]string),
 		Scenarios:  make([]*Scenario, 0),
-		Blocks:     make(map[string][]Step),
+		Blocks:     make(map[string][]*Step),
 		Runners:    make(map[string]StepRunnerFactory),
 	}
 	return w
@@ -218,7 +255,7 @@ func (w *Workflow) setup() {
 		w.Scenarios = make([]*Scenario, 0)
 	}
 	if w.Blocks == nil {
-		w.Blocks = make(map[string][]Step)
+		w.Blocks = make(map[string][]*Step)
 	}
 	if w.Runners == nil {
 		w.Runners = make(map[string]StepRunnerFactory)
