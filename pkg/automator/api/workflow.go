@@ -243,8 +243,6 @@ func (w *Workflow) setup() {
 	}
 }
 
-// REMOVE THIS FUNCTIONS IF NOT USED
-
 func (w *Workflow) GetVariable(name string) (string, bool) {
 	value, exists := w.Variables[name]
 	return value, exists
