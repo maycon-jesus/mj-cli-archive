@@ -2,7 +2,6 @@ package api
 
 type Scenario struct {
 	Executable[ScenarioRun]
-	ExecutableSoftFail
 	Name      string            `json:"name"`
 	Steps     []*Step           `json:"steps"`
 	Variables map[string]string `json:"variables"`

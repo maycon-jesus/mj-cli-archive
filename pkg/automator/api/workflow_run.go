@@ -44,23 +44,26 @@ func (w *WorkflowRun) hasScenariosToRun() bool {
 }
 
 func (w *WorkflowRun) addScenarioToRun(scenario *Scenario) {
-	w.ScenariosToRun = append(w.ScenariosToRun, scenario)
+	w.ScenariosToRun = append([]*Scenario{scenario}, w.ScenariosToRun...)
 }
 
 func (w *WorkflowRun) addScenariosToRun(scenarios []*Scenario) {
-	for i := len(scenarios) - 1; i >= 0; i-- {
-		w.addScenarioToRun(scenarios[i])
-	}
+	w.ScenariosToRun = append(w.ScenariosToRun, scenarios...)
 }
 
-func (w *WorkflowRun) popScenarioToRun() *Scenario {
-	if !w.hasScenariosToRun() {
+func (s *WorkflowRun) popScenarioToRun() *Scenario {
+	if !s.hasScenariosToRun() {
 		return nil
 	}
-	scenario := w.ScenariosToRun[len(w.ScenariosToRun)-1]
-	w.ScenariosToRun = w.ScenariosToRun[:len(w.ScenariosToRun)-1]
-	w.addScenarioToRunned(scenario)
-	return scenario
+	step := s.ScenariosToRun[0]
+	s.ScenariosToRun = s.ScenariosToRun[1:len(s.ScenariosToRun)]
+	s.addScenarioToRunned(step)
+	return step
+}
+
+func (w *WorkflowRun) rollback() {
+	scenario := w.ScenariosRunned[len(w.ScenariosRunned)-1]
+	w.addScenarioToRun(scenario)
 }
 
 func (w *WorkflowRun) addScenarioToRunned(scenario *Scenario) {

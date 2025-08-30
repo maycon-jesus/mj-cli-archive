@@ -10,7 +10,6 @@ import (
 
 type Workflow struct {
 	Executable[WorkflowRun]
-	ExecutableSoftFail
 	Variables map[string]string  `json:"variables"`
 	Scenarios []*Scenario        `json:"scenarios"`
 	Blocks    map[string][]*Step `json:"blocks"`
@@ -29,13 +28,6 @@ func (w *Workflow) Execute() {
 				continue
 			} else {
 				w.Finish(false, err)
-				if w.GetSoftFail() {
-					// Log the error but continue execution (though this is the top level)
-					if w.GetLogger() != nil {
-						w.GetLogger().AddLog("Workflow failed but continuing due to softfail: "+err.Error(), "warning")
-					}
-					return
-				}
 				return
 			}
 		}
@@ -51,16 +43,10 @@ func (w *Workflow) Execute() {
 				wRun.Finish(false, err)
 				if w.GetRetryCount() < w.GetMaxRetries() {
 					time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
-					break // break inner loop to retry workflow
+					wRun.rollback()
+					continue
 				} else {
 					w.Finish(false, err)
-					if w.GetSoftFail() {
-						// Log the error but continue execution (though this is the top level)
-						if w.GetLogger() != nil {
-							w.GetLogger().AddLog("Workflow failed but continuing due to softfail: "+err.Error(), "warning")
-						}
-						return
-					}
 					return
 				}
 			}
@@ -75,7 +61,6 @@ func (w *Workflow) Execute() {
 func (w *Workflow) executeScenario(scenario *Scenario) error {
 	for {
 		scenario.Start()
-
 		sRun, err := scenario.NewRun()
 		if err != nil {
 			if scenario.GetRetryCount() < scenario.GetMaxRetries() {
@@ -83,13 +68,6 @@ func (w *Workflow) executeScenario(scenario *Scenario) error {
 				continue
 			} else {
 				scenario.Finish(false, err)
-				if scenario.GetSoftFail() {
-					// Log the error but continue execution
-					if scenario.GetLogger() != nil {
-						scenario.GetLogger().AddLog("Scenario failed but continuing due to softfail: "+err.Error(), "warning")
-					}
-					return nil
-				}
 				return err
 			}
 		}
@@ -105,16 +83,10 @@ func (w *Workflow) executeScenario(scenario *Scenario) error {
 				sRun.Finish(false, err)
 				if scenario.GetRetryCount() < scenario.GetMaxRetries() {
 					time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
-					break // break inner loop to retry scenario
+					sRun.rollback()
+					continue
 				} else {
 					scenario.Finish(false, err)
-					if scenario.GetSoftFail() {
-						// Log the error but continue execution
-						if scenario.GetLogger() != nil {
-							scenario.GetLogger().AddLog("Scenario failed but continuing due to softfail: "+err.Error(), "warning")
-						}
-						return nil
-					}
 					return err
 				}
 			}
@@ -196,7 +168,7 @@ func (w *Workflow) executeStep(scenario *Scenario, step *Step) error {
 						}
 						return err
 					}
-					scenario.GetLastRun().addStepsToRun(steps)
+					scenario.GetLastRun().addStepsToNextRun(steps)
 				}
 			}
 

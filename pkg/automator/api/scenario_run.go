@@ -27,7 +27,7 @@ func (s *ScenarioRun) addStepToRun(step *Step) {
 	s.StepsToRun = append([]*Step{step}, s.StepsToRun...)
 }
 
-func (s *ScenarioRun) addStepsToRun(steps []*Step) {
+func (s *ScenarioRun) addStepsToNextRun(steps []*Step) {
 	for i := len(steps) - 1; i >= 0; i-- {
 		s.addStepToRun(steps[i])
 	}
@@ -35,6 +35,12 @@ func (s *ScenarioRun) addStepsToRun(steps []*Step) {
 
 func (s *ScenarioRun) addStepToRunned(step *Step) {
 	s.StepsRunned = append(s.StepsRunned, step)
+}
+
+func (s *ScenarioRun) rollback() {
+	step := s.StepsRunned[len(s.StepsRunned)-1]
+	s.StepsRunned = s.StepsRunned[:len(s.StepsRunned)-1]
+	s.addStepToRun(step)
 }
 
 func newScenarioRun() *ScenarioRun {
