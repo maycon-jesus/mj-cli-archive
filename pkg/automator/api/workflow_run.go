@@ -67,6 +67,7 @@ func (s *WorkflowRun) popScenarioToRun() *Scenario {
 func (w *WorkflowRun) rollback() {
 	scenario := w.ScenariosRunned[len(w.ScenariosRunned)-1]
 	w.addScenarioToRun(scenario)
+	w.restoreVariablesSnapshot()
 }
 
 func (w *WorkflowRun) addScenarioToRunned(scenario *Scenario) {

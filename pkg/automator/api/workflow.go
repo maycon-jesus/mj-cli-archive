@@ -33,6 +33,7 @@ func (w *Workflow) Execute() {
 		}
 		wRun.Start()
 
+		hasScenarioError := false
 		for wRun.hasScenariosToRun() {
 			scenario := wRun.popScenarioToRun()
 			if scenario == nil {
@@ -43,14 +44,18 @@ func (w *Workflow) Execute() {
 			if err != nil {
 				wRun.Finish(false, err)
 				if w.GetRetryCount() < w.GetMaxRetries() {
-					time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
 					wRun.rollback()
-					continue
+					time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
 				} else {
-					// w.Finish(false, err)
-					// return
+					hasScenarioError = true
 				}
 			}
+		}
+
+		if hasScenarioError {
+			wRun.Finish(false, fmt.Errorf("one or more scenarios failed"))
+			w.Finish(false, fmt.Errorf("one or more scenarios failed"))
+			return
 		}
 
 		wRun.Finish(true, nil)
@@ -60,16 +65,30 @@ func (w *Workflow) Execute() {
 }
 
 func (w *Workflow) executeScenario(wRun *WorkflowRun, scenario *Scenario) error {
-	for {
-		scenario.Start()
-		sRun, err := scenario.NewRun()
 
-		// add workflow variables to scenario run
-		sRun.SetVariables(wRun.GetVariables())
-		sRun.saveVariablesSnapshot()
+	scenario.Start()
+	sRun, err := scenario.NewRun()
 
+	// add workflow variables to scenario run
+	sRun.SetVariables(wRun.GetVariables())
+	sRun.saveVariablesSnapshot()
+
+	if err != nil {
+		scenario.Finish(false, err)
+		return err
+	}
+	sRun.Start()
+
+	for sRun.hasStepsToRun() {
+		step := sRun.popStepToRun()
+		if step == nil {
+			break
+		}
+		err := w.executeStep(wRun, sRun, step)
 		if err != nil {
+			sRun.Finish(false, err)
 			if scenario.GetRetryCount() < scenario.GetMaxRetries() {
+				sRun.rollback()
 				time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
 				continue
 			} else {
@@ -77,31 +96,28 @@ func (w *Workflow) executeScenario(wRun *WorkflowRun, scenario *Scenario) error 
 				return err
 			}
 		}
-		sRun.Start()
 
-		for sRun.hasStepsToRun() {
-			step := sRun.popStepToRun()
-			if step == nil {
-				break
-			}
-			err := w.executeStep(wRun, sRun, step)
-			if err != nil {
-				sRun.Finish(false, err)
-				if scenario.GetRetryCount() < scenario.GetMaxRetries() {
-					time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
-					sRun.rollback()
-					continue
-				} else {
-					scenario.Finish(false, err)
-					return err
-				}
-			}
+		sRun.saveVariablesSnapshot()
+	}
+
+	hasStepFailed := false
+	for _, step := range sRun.StepsRunned {
+		if step.GetStatus() == STATUS_FAILED {
+			hasStepFailed = true
+			break
 		}
+	}
 
-		sRun.Finish(true, nil)
-		scenario.Finish(true, nil)
+	if hasStepFailed {
+		sRun.Finish(false, fmt.Errorf("one or more steps failed"))
+		scenario.Finish(false, fmt.Errorf("one or more steps failed"))
+		// return nil because errors is softfail handled in step execution
 		return nil
 	}
+
+	sRun.Finish(true, nil)
+	scenario.Finish(true, nil)
+	return nil
 }
 
 func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step *Step) error {
@@ -111,13 +127,6 @@ func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step
 	if !ok {
 		err := fmt.Errorf("no runner found for step type: %s", step.Type)
 		step.Finish(false, err)
-		if step.GetSoftFail() {
-			// Log the error but continue execution
-			if step.GetLogger() != nil {
-				step.GetLogger().AddLog("Step failed but continuing due to softfail: "+err.Error(), "warning")
-			}
-			return nil
-		}
 		return err
 	}
 
@@ -130,6 +139,7 @@ func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step
 		if err != nil {
 			stepRun.Finish(false, err)
 			if step.GetRetryCount() < step.GetMaxRetries() {
+				scenarioRun.restoreVariablesSnapshot()
 				time.Sleep(time.Duration(step.GetRetryInterval()) * time.Second)
 				continue
 			} else {
@@ -143,45 +153,34 @@ func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step
 				}
 				return err
 			}
-		} else {
-			if len(blocks) > 0 {
-				for i := len(blocks) - 1; i >= 0; i-- {
-					blockName := blocks[i]
-					block, exists := w.Blocks[blockName]
-					if !exists {
-						err := fmt.Errorf("no block found with name: %s", blockName)
-						stepRun.Finish(false, err)
-						if step.GetSoftFail() {
-							// Log the error but continue execution
-							if step.GetLogger() != nil {
-								step.GetLogger().AddLog("Step failed but continuing due to softfail: "+err.Error(), "warning")
-							}
-							return nil
-						}
-						return err
-					}
-
-					steps := make([]*Step, len(block))
-					err := utils.DeepCloneSlice(block, &steps)
-					if err != nil {
-						stepRun.Finish(false, err)
-						if step.GetSoftFail() {
-							// Log the error but continue execution
-							if step.GetLogger() != nil {
-								step.GetLogger().AddLog("Step failed but continuing due to softfail: "+err.Error(), "warning")
-							}
-							return nil
-						}
-						return err
-					}
-					scenarioRun.addStepsToNextRun(steps)
-				}
-			}
-
-			stepRun.Finish(true, nil)
-			step.Finish(true, nil)
-			return nil
 		}
+
+		if len(blocks) > 0 {
+			for i := len(blocks) - 1; i >= 0; i-- {
+				blockName := blocks[i]
+				block, exists := w.Blocks[blockName]
+				if !exists {
+					err := fmt.Errorf("no block found with name: %s", blockName)
+					stepRun.Finish(false, err)
+					step.Finish(false, err)
+					return err
+				}
+
+				steps := make([]*Step, len(block))
+				err := utils.DeepCloneSlice(block, &steps)
+				if err != nil {
+					stepRun.Finish(false, err)
+					step.Finish(false, err)
+					return err
+				}
+				scenarioRun.addStepsToNextRun(steps)
+			}
+		}
+
+		stepRun.Finish(true, nil)
+		step.Finish(true, nil)
+		return nil
+
 	}
 }
 

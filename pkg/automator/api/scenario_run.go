@@ -41,6 +41,7 @@ func (s *ScenarioRun) rollback() {
 	step := s.StepsRunned[len(s.StepsRunned)-1]
 	s.StepsRunned = s.StepsRunned[:len(s.StepsRunned)-1]
 	s.addStepToRun(step)
+	s.restoreVariablesSnapshot()
 }
 
 func newScenarioRun() *ScenarioRun {
