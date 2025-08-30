@@ -10,7 +10,7 @@ import (
 
 type Workflow struct {
 	Executable[WorkflowRun]
-	Variables map[string]string  `json:"variables"`
+	workflowVariables
 	Scenarios []*Scenario        `json:"scenarios"`
 	Blocks    map[string][]*Step `json:"blocks"`
 
@@ -199,11 +199,11 @@ func (w *Workflow) RegisterStepRunner(factory StepRunnerFactory) {
 
 func NewWorkflow() *Workflow {
 	w := &Workflow{
-		Executable: NewExecutable[WorkflowRun](),
-		Variables:  make(map[string]string),
-		Scenarios:  make([]*Scenario, 0),
-		Blocks:     make(map[string][]*Step),
-		Runners:    make(map[string]StepRunnerFactory),
+		Executable:        NewExecutable[WorkflowRun](),
+		workflowVariables: newWorkflowVariables(),
+		Scenarios:         make([]*Scenario, 0),
+		Blocks:            make(map[string][]*Step),
+		Runners:           make(map[string]StepRunnerFactory),
 	}
 	return w
 }
@@ -219,10 +219,8 @@ func (w *Workflow) ReadFromJson(data []byte) error {
 
 func (w *Workflow) setup() {
 	w.setupExecutable()
+	w.setupVariables()
 
-	if w.Variables == nil {
-		w.Variables = make(map[string]string)
-	}
 	if w.Scenarios == nil {
 		w.Scenarios = make([]*Scenario, 0)
 	}
@@ -241,21 +239,4 @@ func (w *Workflow) setup() {
 			step.setup()
 		}
 	}
-}
-
-func (w *Workflow) GetVariable(name string) (string, bool) {
-	value, exists := w.Variables[name]
-	return value, exists
-}
-
-func (w *Workflow) SetVariable(name, value string) {
-	w.Variables[name] = value
-}
-
-func (w *Workflow) GetVariables() map[string]string {
-	return w.Variables
-}
-
-func (w *Workflow) SetVariables(variables map[string]string) {
-	w.Variables = variables
 }

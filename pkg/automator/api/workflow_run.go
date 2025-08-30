@@ -6,17 +6,19 @@ import (
 
 type WorkflowRun struct {
 	ExecutableBase
-	Variables       map[string]string `json:"variables"`
-	ScenariosToRun  []*Scenario       `json:"scenariosToRun"`
-	ScenariosRunned []*Scenario       `json:"scenariosRunned"`
+	workflowVariables
+	ScenariosToRun    []*Scenario       `json:"scenariosToRun"`
+	ScenariosRunned   []*Scenario       `json:"scenariosRunned"`
+	variablesSnapshot map[string]string `json:"-"`
 }
 
 func NewWorkflowRun() *WorkflowRun {
 	return &WorkflowRun{
-		ExecutableBase:  NewExecutableBase(),
-		Variables:       make(map[string]string),
-		ScenariosToRun:  make([]*Scenario, 0),
-		ScenariosRunned: make([]*Scenario, 0),
+		ExecutableBase:    NewExecutableBase(),
+		workflowVariables: newWorkflowVariables(),
+		ScenariosToRun:    make([]*Scenario, 0),
+		ScenariosRunned:   make([]*Scenario, 0),
+		variablesSnapshot: make(map[string]string),
 	}
 }
 
