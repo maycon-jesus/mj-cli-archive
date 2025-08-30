@@ -57,10 +57,6 @@ func (run *ScenarioRun) initData(s *Scenario) error {
 		return nil
 	}
 
-	for k, v := range s.Variables {
-		run.Variables[k] = v
-	}
-
 	if len(s.Steps) > 0 {
 		steps := make([]*Step, len(s.Steps))
 		err := utils.DeepCloneSlice(s.Steps, &steps)

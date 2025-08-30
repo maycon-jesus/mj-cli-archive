@@ -2,19 +2,12 @@ package api
 
 type Scenario struct {
 	Executable[ScenarioRun]
-	Name      string            `json:"name"`
-	Steps     []*Step           `json:"steps"`
-	Variables map[string]string `json:"variables"`
+	Name  string  `json:"name"`
+	Steps []*Step `json:"steps"`
 }
 
 func (s *Scenario) AddStep(step *Step) {
 	s.Steps = append(s.Steps, step)
-}
-
-func (s *Scenario) SetVariables(vars map[string]string) {
-	for k, v := range vars {
-		s.Variables[k] = v
-	}
 }
 
 func (s *Scenario) setup() {
@@ -22,9 +15,6 @@ func (s *Scenario) setup() {
 
 	if s.Steps == nil {
 		s.Steps = make([]*Step, 0)
-	}
-	if s.Variables == nil {
-		s.Variables = make(map[string]string)
 	}
 
 	for _, step := range s.Steps {
@@ -47,6 +37,5 @@ func NewScenario() *Scenario {
 	return &Scenario{
 		Executable: NewExecutable[ScenarioRun](),
 		Steps:      make([]*Step, 0),
-		Variables:  make(map[string]string),
 	}
 }
