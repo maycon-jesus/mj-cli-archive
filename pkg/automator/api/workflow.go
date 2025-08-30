@@ -19,20 +19,16 @@ type Workflow struct {
 }
 
 func (w *Workflow) Execute() {
-	for {
-		w.Start()
-		wRun, err := w.newRun()
-		if err != nil {
-			if w.GetRetryCount() < w.GetMaxRetries() {
-				time.Sleep(time.Duration(w.GetRetryInterval()) * time.Second)
-				continue
-			} else {
-				w.Finish(false, err)
-				return
-			}
-		}
-		wRun.Start()
 
+	w.Start()
+	wRun, err := w.newRun()
+	if err != nil {
+		w.Finish(false, err)
+		return
+	}
+	wRun.Start()
+
+	runScenarios := func() {
 		hasScenarioError := false
 		for wRun.hasScenariosToRun() {
 			scenario := wRun.popScenarioToRun()
@@ -55,17 +51,32 @@ func (w *Workflow) Execute() {
 		if hasScenarioError {
 			wRun.Finish(false, fmt.Errorf("one or more scenarios failed"))
 			w.Finish(false, fmt.Errorf("one or more scenarios failed"))
-			return
+		} else {
+			wRun.Finish(true, nil)
+			w.Finish(true, nil)
 		}
+	}
 
-		wRun.Finish(true, nil)
-		w.Finish(true, nil)
-		return
+	if timeout := w.Timeout(); timeout != nil {
+		resultChan := make(chan struct{}, 1)
+		go func() {
+			runScenarios()
+			resultChan <- struct{}{}
+		}()
+		select {
+		case <-resultChan:
+			// done
+		case <-timeout:
+			err := fmt.Errorf("workflow execution timed out after %d seconds", w.GetMaxDuration())
+			wRun.Finish(false, err)
+			w.Finish(false, err)
+		}
+	} else {
+		runScenarios()
 	}
 }
 
 func (w *Workflow) executeScenario(wRun *WorkflowRun, scenario *Scenario) error {
-
 	scenario.Start()
 	sRun, err := scenario.NewRun()
 
@@ -79,45 +90,69 @@ func (w *Workflow) executeScenario(wRun *WorkflowRun, scenario *Scenario) error 
 	}
 	sRun.Start()
 
-	for sRun.hasStepsToRun() {
-		step := sRun.popStepToRun()
-		if step == nil {
-			break
+	runSteps := func() error {
+		for sRun.hasStepsToRun() {
+			step := sRun.popStepToRun()
+			if step == nil {
+				break
+			}
+			err := w.executeStep(wRun, sRun, step)
+			if err != nil {
+				sRun.Finish(false, err)
+				if scenario.GetRetryCount() < scenario.GetMaxRetries() {
+					sRun.rollback()
+					time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
+					continue
+				} else {
+					scenario.Finish(false, err)
+					return err
+				}
+			}
+
+			sRun.saveVariablesSnapshot()
 		}
-		err := w.executeStep(wRun, sRun, step)
-		if err != nil {
-			sRun.Finish(false, err)
-			if scenario.GetRetryCount() < scenario.GetMaxRetries() {
-				sRun.rollback()
-				time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
-				continue
-			} else {
-				scenario.Finish(false, err)
-				return err
+
+		hasStepFailed := false
+		for _, step := range sRun.StepsRunned {
+			if step.GetStatus() == STATUS_FAILED {
+				hasStepFailed = true
+				break
 			}
 		}
 
-		sRun.saveVariablesSnapshot()
-	}
-
-	hasStepFailed := false
-	for _, step := range sRun.StepsRunned {
-		if step.GetStatus() == STATUS_FAILED {
-			hasStepFailed = true
-			break
+		if hasStepFailed {
+			sRun.Finish(false, fmt.Errorf("one or more steps failed"))
+			scenario.Finish(false, fmt.Errorf("one or more steps failed"))
+			// return nil because errors is softfail handled in step execution
+			return nil
 		}
-	}
 
-	if hasStepFailed {
-		sRun.Finish(false, fmt.Errorf("one or more steps failed"))
-		scenario.Finish(false, fmt.Errorf("one or more steps failed"))
-		// return nil because errors is softfail handled in step execution
+		sRun.Finish(true, nil)
+		scenario.Finish(true, nil)
 		return nil
 	}
 
-	sRun.Finish(true, nil)
-	scenario.Finish(true, nil)
-	return nil
+	if timeout := scenario.Timeout(); timeout != nil {
+		type scenarioResult struct {
+			err error
+		}
+		resultChan := make(chan scenarioResult, 1)
+		go func() {
+			err := runSteps()
+			resultChan <- scenarioResult{err: err}
+		}()
+		select {
+		case res := <-resultChan:
+			return res.err
+		case <-timeout:
+			err := fmt.Errorf("scenario execution timed out after %d seconds", scenario.GetMaxDuration())
+			sRun.Finish(false, err)
+			scenario.Finish(false, err)
+			return err
+		}
+	} else {
+		return runSteps()
+	}
 }
 
 func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step *Step) error {
@@ -134,7 +169,29 @@ func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step
 		stepRun := step.NewRun()
 		stepRun.Start()
 
-		blocks, err := runner.Execute(scenarioRun, step)
+		var blocks []string
+		var err error
+
+		if timeout := step.Timeout(); timeout != nil {
+			type executeResult struct {
+				blocks []string
+				err    error
+			}
+			resultChan := make(chan executeResult, 1)
+			go func() {
+				b, e := runner.Execute(scenarioRun, step)
+				resultChan <- executeResult{blocks: b, err: e}
+			}()
+			select {
+			case res := <-resultChan:
+				blocks = res.blocks
+				err = res.err
+			case <-timeout:
+				err = fmt.Errorf("step execution timed out after %d seconds", step.GetMaxDuration())
+			}
+		} else {
+			blocks, err = runner.Execute(scenarioRun, step)
+		}
 
 		if err != nil {
 			stepRun.Finish(false, err)
