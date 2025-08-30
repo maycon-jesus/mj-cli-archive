@@ -2,6 +2,7 @@ package api
 
 type Scenario struct {
 	Executable[ScenarioRun]
+	workflowVariables
 	Name  string  `json:"name"`
 	Steps []*Step `json:"steps"`
 }
@@ -12,6 +13,7 @@ func (s *Scenario) AddStep(step *Step) {
 
 func (s *Scenario) setup() {
 	s.setupExecutable()
+	s.setupVariables()
 
 	if s.Steps == nil {
 		s.Steps = make([]*Step, 0)

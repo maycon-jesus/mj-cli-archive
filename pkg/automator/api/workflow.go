@@ -38,7 +38,8 @@ func (w *Workflow) Execute() {
 			if scenario == nil {
 				break
 			}
-			err := w.executeScenario(scenario)
+			err := w.executeScenario(wRun, scenario)
+			wRun.restoreVariablesSnapshot()
 			if err != nil {
 				wRun.Finish(false, err)
 				if w.GetRetryCount() < w.GetMaxRetries() {
@@ -46,8 +47,8 @@ func (w *Workflow) Execute() {
 					wRun.rollback()
 					continue
 				} else {
-					w.Finish(false, err)
-					return
+					// w.Finish(false, err)
+					// return
 				}
 			}
 		}
@@ -58,10 +59,15 @@ func (w *Workflow) Execute() {
 	}
 }
 
-func (w *Workflow) executeScenario(scenario *Scenario) error {
+func (w *Workflow) executeScenario(wRun *WorkflowRun, scenario *Scenario) error {
 	for {
 		scenario.Start()
 		sRun, err := scenario.NewRun()
+
+		// add workflow variables to scenario run
+		sRun.SetVariables(wRun.GetVariables())
+		sRun.saveVariablesSnapshot()
+
 		if err != nil {
 			if scenario.GetRetryCount() < scenario.GetMaxRetries() {
 				time.Sleep(time.Duration(scenario.GetRetryInterval()) * time.Second)
@@ -78,7 +84,7 @@ func (w *Workflow) executeScenario(scenario *Scenario) error {
 			if step == nil {
 				break
 			}
-			err := w.executeStep(scenario, step)
+			err := w.executeStep(wRun, sRun, step)
 			if err != nil {
 				sRun.Finish(false, err)
 				if scenario.GetRetryCount() < scenario.GetMaxRetries() {
@@ -98,7 +104,7 @@ func (w *Workflow) executeScenario(scenario *Scenario) error {
 	}
 }
 
-func (w *Workflow) executeStep(scenario *Scenario, step *Step) error {
+func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step *Step) error {
 	step.Start()
 
 	runner, ok := w.Runners[step.Type]
@@ -119,7 +125,7 @@ func (w *Workflow) executeStep(scenario *Scenario, step *Step) error {
 		stepRun := step.NewRun()
 		stepRun.Start()
 
-		blocks, err := runner.Execute(w, step)
+		blocks, err := runner.Execute(scenarioRun, step)
 
 		if err != nil {
 			stepRun.Finish(false, err)
@@ -168,7 +174,7 @@ func (w *Workflow) executeStep(scenario *Scenario, step *Step) error {
 						}
 						return err
 					}
-					scenario.GetLastRun().addStepsToNextRun(steps)
+					scenarioRun.addStepsToNextRun(steps)
 				}
 			}
 
@@ -220,6 +226,7 @@ func (w *Workflow) ReadFromJson(data []byte) error {
 func (w *Workflow) setup() {
 	w.setupExecutable()
 	w.setupVariables()
+	w.saveVariablesSnapshot()
 
 	if w.Scenarios == nil {
 		w.Scenarios = make([]*Scenario, 0)

@@ -27,6 +27,7 @@ func (w *WorkflowRun) initData(wf *Workflow) error {
 	for k, v := range wf.Variables {
 		w.Variables[k] = v
 	}
+	w.saveVariablesSnapshot()
 
 	// copy scenarios
 	if len(wf.Scenarios) > 0 {

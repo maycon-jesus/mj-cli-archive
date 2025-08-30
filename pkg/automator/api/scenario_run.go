@@ -4,9 +4,9 @@ import "github.com/maycon-jesus/mj-cli/pkg/automator/utils"
 
 type ScenarioRun struct {
 	ExecutableBase
-	Variables   map[string]string `json:"variables"`
-	StepsToRun  []*Step           `json:"stepsToRun,omitempty"`  // FIFO
-	StepsRunned []*Step           `json:"stepsRunned,omitempty"` // FILO
+	workflowVariables
+	StepsToRun  []*Step `json:"stepsToRun,omitempty"`  // FIFO
+	StepsRunned []*Step `json:"stepsRunned,omitempty"` // FILO
 }
 
 func (s *ScenarioRun) hasStepsToRun() bool {
@@ -45,17 +45,19 @@ func (s *ScenarioRun) rollback() {
 
 func newScenarioRun() *ScenarioRun {
 	return &ScenarioRun{
-		ExecutableBase: NewExecutableBase(),
-		Variables:      make(map[string]string),
-		StepsToRun:     make([]*Step, 0),
-		StepsRunned:    make([]*Step, 0),
+		ExecutableBase:    NewExecutableBase(),
+		workflowVariables: newWorkflowVariables(),
+		StepsToRun:        make([]*Step, 0),
+		StepsRunned:       make([]*Step, 0),
 	}
 }
 
 func (run *ScenarioRun) initData(s *Scenario) error {
-	if len(s.GetRuns()) == 0 {
-		return nil
+	// copy variables
+	for k, v := range s.Variables {
+		run.Variables[k] = v
 	}
+	run.saveVariablesSnapshot()
 
 	if len(s.Steps) > 0 {
 		steps := make([]*Step, len(s.Steps))

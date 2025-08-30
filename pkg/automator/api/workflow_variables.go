@@ -42,7 +42,9 @@ func (w *workflowVariables) GetVariables() map[string]string {
 }
 
 func (w *workflowVariables) SetVariables(variables map[string]string) {
-	w.Variables = variables
+	for k, v := range variables {
+		w.Variables[k] = v
+	}
 }
 
 func newWorkflowVariables() workflowVariables {
