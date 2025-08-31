@@ -2,12 +2,13 @@ package automator
 
 import (
 	"github.com/maycon-jesus/mj-cli/pkg/automator/api"
+	"github.com/maycon-jesus/mj-cli/pkg/automator/api/models"
 )
 
-func NewWorkflow() *api.Workflow {
-	var workflow api.Workflow
+func NewWorkflow() *models.Workflow {
+	workflow := api.CreateWorkflow()
 
-	RegisterDefaultRunners(&workflow)
+	RegisterDefaultRunners(workflow)
 
-	return &workflow
+	return workflow
 }

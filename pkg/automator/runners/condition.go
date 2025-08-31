@@ -83,35 +83,46 @@ func evaluateCondition(c condition, variables map[string]string) (bool, error) {
 	}
 }
 
-func createConditionRunner() api.StepRunnerFactory {
-	return api.StepRunnerFactory{
-		Type: "condition",
-		Execute: func(w api.WorkflowInterface, step api.StepInterface) ([]string, error) {
-			logger := step.GetLogger()
-			logger.AddLog("Executing condition step", "info")
-			var data conditionStepData
-			if err := json.Unmarshal(step.GetData(), &data); err != nil {
-				return nil, err
-			}
-			conditionMet, err := evaluateCondition(data.Condition, w.GetVariables())
-			if err != nil {
-				logger.AddLog(fmt.Sprintf("Error evaluating condition: %v", err), "error")
-				return nil, err
-			}
+// ConditionRunner implements the StepRunner interface for condition steps
+type ConditionRunner struct{}
 
-			if conditionMet {
-				logger.AddLog("Condition met, executing 'then' steps", "info")
-			} else {
-				logger.AddLog("Condition not met, executing 'else' steps", "info")
-			}
+// GetType returns the step type this runner handles
+func (cr *ConditionRunner) GetType() string {
+	return "condition"
+}
 
-			logger.AddLog("Condition step executed successfully", "info")
+// Execute executes a condition step
+func (cr *ConditionRunner) Execute(context api.VariableAccessor, step api.StepAccessor) ([]string, error) {
+	logger := step.GetLogger()
+	logger.Info("Executing condition step")
 
-			if conditionMet {
-				return data.Then, nil
-			} else {
-				return data.Else, nil
-			}
-		},
+	var data conditionStepData
+	if err := json.Unmarshal(step.GetData(), &data); err != nil {
+		return nil, err
 	}
+
+	conditionMet, err := evaluateCondition(data.Condition, context.GetVariables())
+	if err != nil {
+		logger.Error("Error evaluating condition: %v", err)
+		return nil, err
+	}
+
+	if conditionMet {
+		logger.Info("Condition met, executing 'then' steps")
+	} else {
+		logger.Info("Condition not met, executing 'else' steps")
+	}
+
+	logger.Info("Condition step executed successfully")
+
+	if conditionMet {
+		return data.Then, nil
+	} else {
+		return data.Else, nil
+	}
+}
+
+// NewConditionRunner creates a new condition runner
+func NewConditionRunner() api.StepRunner {
+	return &ConditionRunner{}
 }
