@@ -1,25 +1,15 @@
 package api
 
 import (
-	"encoding/json"
 	"fmt"
 	"time"
 
 	"github.com/maycon-jesus/mj-cli/pkg/automator/utils"
 )
 
-type Workflow struct {
-	Executable[WorkflowRun]
-	workflowVariables
-	Scenarios []*Scenario        `json:"scenarios"`
-	Blocks    map[string][]*Step `json:"blocks"`
-
-	// Internal state for execution
-	Runners map[string]StepRunnerFactory `json:"-"`
-}
-
+// Execute runs the complete workflow with all scenarios and their steps.
+// It handles timeouts, retries, error recovery, and maintains execution state.
 func (w *Workflow) Execute() {
-
 	w.Start()
 	wRun, err := w.newRun()
 	if err != nil {
@@ -76,6 +66,7 @@ func (w *Workflow) Execute() {
 	}
 }
 
+// executeScenario runs a single scenario with all its steps, handling retries and timeouts
 func (w *Workflow) executeScenario(wRun *WorkflowRun, scenario *Scenario) error {
 	scenario.Start()
 	sRun, err := scenario.NewRun()
@@ -155,6 +146,7 @@ func (w *Workflow) executeScenario(wRun *WorkflowRun, scenario *Scenario) error 
 	}
 }
 
+// executeStep runs a single step with its configured runner, handling timeouts and block execution
 func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step *Step) error {
 	step.Start()
 
@@ -237,69 +229,5 @@ func (w *Workflow) executeStep(wRun *WorkflowRun, scenarioRun *ScenarioRun, step
 		stepRun.Finish(true, nil)
 		step.Finish(true, nil)
 		return nil
-
-	}
-}
-
-func (w *Workflow) newRun() (*WorkflowRun, error) {
-	w.IncrementRetryCount()
-	run := NewWorkflowRun()
-	err := run.initData(w)
-	if err != nil {
-		return nil, err
-	}
-	w.AddRun(run)
-	return run, nil
-}
-
-func (w *Workflow) RegisterStepRunner(factory StepRunnerFactory) {
-	if w.Runners == nil {
-		w.Runners = make(map[string]StepRunnerFactory)
-	}
-	w.Runners[factory.Type] = factory
-}
-
-func NewWorkflow() *Workflow {
-	w := &Workflow{
-		Executable:        NewExecutable[WorkflowRun](),
-		workflowVariables: newWorkflowVariables(),
-		Scenarios:         make([]*Scenario, 0),
-		Blocks:            make(map[string][]*Step),
-		Runners:           make(map[string]StepRunnerFactory),
-	}
-	return w
-}
-
-func (w *Workflow) ReadFromJson(data []byte) error {
-	err := json.Unmarshal(data, w)
-	if err != nil {
-		return err
-	}
-	w.setup()
-	return nil
-}
-
-func (w *Workflow) setup() {
-	w.setupExecutable()
-	w.setupVariables()
-	w.saveVariablesSnapshot()
-
-	if w.Scenarios == nil {
-		w.Scenarios = make([]*Scenario, 0)
-	}
-	if w.Blocks == nil {
-		w.Blocks = make(map[string][]*Step)
-	}
-	if w.Runners == nil {
-		w.Runners = make(map[string]StepRunnerFactory)
-	}
-
-	for _, scenario := range w.Scenarios {
-		scenario.setup()
-	}
-	for _, steps := range w.Blocks {
-		for _, step := range steps {
-			step.setup()
-		}
 	}
 }
