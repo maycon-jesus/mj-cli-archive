@@ -1,6 +1,6 @@
 module github.com/maycon-jesus/mj-cli
 
-go 1.24
+go 1.25.0
 
 require (
 	github.com/1password/onepassword-sdk-go v0.3.0
@@ -28,7 +28,7 @@ require (
 	github.com/tetratelabs/wazero v1.9.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.6.0 // indirect
 	golang.org/x/sys v0.35.0 // indirect
-	golang.org/x/text v0.28.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	google.golang.org/protobuf v1.36.6 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
